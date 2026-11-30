@@ -14,10 +14,10 @@ Global state is modularized into distinct slices to prevent massive re-renders:
 - `focusSlice`: Manages the timer lifecycle (Pomodoro, Breaks) using custom `setInterval` hooks (`useTimerEngine`).
 - `financeSlice`: Balances, custom categories, expense lists, and recurring logic.
 - `productivitySlice`: Task CRUD, completion tracking, sections.
-- `arenaSlice`: Local caching for leaderboard placement.
+- `arenaSlice`: Local caching for leaderboard placement
 
 ### Component Philosophy
-- **Container / Presentational Model**: Features are composed of lightweight, highly-reusable UI primitives (`Button.tsx`, `Modal.tsx`) wrapping complex logical containers (`Dashboard.tsx`, `Finance.tsx`).
+- **Container / Presentational Model**: Features are composed of lightweight, highly-reusable UI primitives (`Button.tsx`, `Modal.tsx`) wrapping complex logical containers (`Dashboard.tsx`, `Finance.tsx`)
 
 ## 2. Backend & Database (Supabase)
 
