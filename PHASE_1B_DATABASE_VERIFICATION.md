@@ -209,7 +209,7 @@ SELECT
   has_function_privilege(r.rolname, p.oid, 'EXECUTE') AS can_execute
 FROM pg_proc p
 JOIN pg_namespace n ON p.pronamespace = n.oid
-CROSS JOIN (SELECT unnest(ARRAY['PUBLIC', 'anon', 'authenticated', 'service_role']) AS rolname) r
+CROSS JOIN (SELECT unnest(ARRAY['public', 'anon', 'authenticated', 'service_role']) AS rolname) r
 WHERE n.nspname IN ('public', 'private')
   AND p.proname IN ('log_focus_session', 'calculate_streak', 'get_current_streak')
 ORDER BY p.proname, r.rolname;
@@ -225,8 +225,8 @@ ORDER BY p.proname, r.rolname;
 
 ### 2.1 RPC Return Signature Comparison
 
-| Function | Legacy Tracked Migrations (`20260707`/`20260708`) | Documented Phase 3 Live PG Baseline | Proposed Migration (`20261112000000`) | Match vs Phase 3 Live Baseline? |
-|---|---|---|---|---|
+| Function | Legacy Tracked Migrations (`20260707`/`20260708`) | Documented Phase 3 Live PG Baseline | Proposed Migration (`20261112000000`) | Match vs Phase 3 Live Baseline? 
+|---|---|---|---|
 | `log_focus_session(DATE, INTEGER, TEXT, DATE)` | `session_date DATE`, `current_streak INTEGER` | `session_date TEXT`, `streak INTEGER` | `session_date TEXT` ([L127](file:///d:/SWE%20Project/FocusForge%20Ad/supabase/migrations/20261112000000_secure_focus_sessions.sql#L127)), `streak INTEGER` ([L132](file:///d:/SWE%20Project/FocusForge%20Ad/supabase/migrations/20261112000000_secure_focus_sessions.sql#L132)), returns `to_char(p_session_date, 'YYYY-MM-DD')` ([L249](file:///d:/SWE%20Project/FocusForge%20Ad/supabase/migrations/20261112000000_secure_focus_sessions.sql#L249)) | **EXACT MATCH** (`VERIFIED` in SQL vs Phase 3 docs; live DB re-check `UNKNOWN`) |
 | `get_current_streak(DATE)` | `current_streak INTEGER, last_active_date TEXT` | `streak INTEGER, last_active_date TEXT` | `streak INTEGER, last_active_date TEXT` ([L345-346](file:///d:/SWE%20Project/FocusForge%20Ad/supabase/migrations/20261112000000_secure_focus_sessions.sql#L345-L346)) | **EXACT MATCH** (`VERIFIED` in SQL vs Phase 3 docs; live DB re-check `UNKNOWN`) |
 | `calculate_streak(UUID, DATE)` | `r_streak INTEGER, r_last_active_date TEXT` | `r_streak INTEGER, r_last_active_date TEXT` | `r_streak INTEGER, r_last_active_date TEXT` ([L272-273](file:///d:/SWE%20Project/FocusForge%20Ad/supabase/migrations/20261112000000_secure_focus_sessions.sql#L272-L273)) | **EXACT MATCH** (`VERIFIED`) |
