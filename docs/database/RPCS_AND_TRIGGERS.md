@@ -13,7 +13,7 @@
 | **Public Non-Trigger Functions** | **`18`** | `3` focus/streak + `6` tasks/goals/milestones + `7` achievements/daily claims/analytics + `2` arena/friend helpers |
 | **Total Non-Trigger RPC / Helper Functions** | **`20`** | `2` `private` + `18` `public` |
 | **Total Trigger Functions** | **`9`** | `1` `private` (`enforce_milestone_ownership`) + `8` `public` trigger functions |
-| **Total Trigger Objects (`pg_trigger`)** | **`9`** | `1` on `auth.users` + `8` on `public` tables *(distinct objects from trigger functions, mapped 1:1 in migrations)* |
+| **Total Migration-Defined Trigger Attachments** | **`9`** | `1` on `auth.users` + `7` unconditional on `public` tables + `1` conditional (`trg_compute_arena_total_score` in `20260812000000#L183-190`) *(distinct from trigger functions; live `pg_trigger` state remains `[UNKNOWN]` until verified live)* |
 
 ---
 
@@ -69,7 +69,7 @@
 
 ---
 
-## 3. Triggers (`9` Trigger Objects) & Trigger Functions (`9` Functions: `8` `public` + `1` `private`) `[VERIFIED]`
+## 3. Migration-Defined Triggers (`9` Trigger Attachments: `8` Unconditional + `1` Conditional) & Trigger Functions (`9` Functions: `8` `public` + `1` `private`) `[VERIFIED]` in Repo / Live `pg_trigger` `[UNKNOWN]`
 
 | Trigger Name | Table | Timing / Event | Trigger Function | Security / `search_path` / Risk Notes | Source |
 |---|---|---|---|---|---|

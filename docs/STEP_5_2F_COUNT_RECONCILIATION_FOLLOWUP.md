@@ -114,7 +114,7 @@ Every figure below derives strictly from summing Sections 3 and 4 by identity `(
 | **Argument-signature transitions** | **`1`** | — | — | `H1` `log_focus_session(DATE, INTEGER, TEXT)` → `#26` `log_focus_session(DATE, INTEGER, TEXT, DATE)` |
 | **Total `DROP FUNCTION` statements** | **`3`** | `2` pre-create/pre-recreate (`#26`) | `1` retirement (`H1`) | `20260707120000#L67` (`1`) + `20260707120000#L68` (`1`) + `20260708180000#L25` (`1`) = `3` |
 | **Surviving overloads in repository SQL** | — | **`0`** | — | All `29` surviving `(schema, name, arg_types)` map `1:1` to `(schema, name)` |
-| **Trigger functions vs Trigger objects (`pg_trigger`)** | — | **`9`** trigger functions | — | `1` `private` (`#2`) + `8` `public` (`#4,#5,#10,#13,#14,#21,#25,#28`) = `9`; separate from `pg_trigger` objects |
+| **Trigger functions vs Trigger objects (`pg_trigger`)** | — | **`9`** trigger functions (`29` surviving identities) | — | `1` `private` (`#2`) + `8` `public` (`#4,#5,#10,#13,#14,#21,#25,#28`) = `9`; `9` migration trigger attachments (`8` unconditional + `1` conditional `#5`/`20260812000000#L183-190`); live `pg_trigger` `[UNKNOWN]` |
 
 ### Why Previous Remediation Report Section 6 Needed Correction
 - Grouping strictly by **`(schema, function_name, ordered_argument_types)`** and distinguishing post-`DROP` recreation fixes both issues cleanly:

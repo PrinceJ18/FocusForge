@@ -105,7 +105,7 @@ Every category and definition-history count reconciles mathematically across [`S
 | **Total `DROP FUNCTION` statements** | **`3`** | `20260707120000#L67`, `20260707120000#L68`, `20260708180000#L25` | `VERIFIED` (repo SQL) |
 | **Surviving overloads in repo SQL** | **`0`** | Every surviving `(schema, name)` has `1` unique argument signature (live DB state `[UNKNOWN]`) | `VERIFIED` (repo SQL) |
 
-*(Note: Trigger **objects** (`pg_trigger`) in live DB could be `8` or `9` depending on whether `arena_scores.total_score` is generated at runtime (`[UNKNOWN]`), whereas the migration-derived `pg_proc` function count remains `29`.)*
+*(Note: `9` trigger functions map to `9` migration-defined trigger attachments — `8` unconditional + `1` conditional `trg_compute_arena_total_score` in [`20260812000000#L183-L190`](../supabase/migrations/20260812000000_arena_schema_repair.sql#L183-L190) — whereas live **`pg_trigger`** objects remain **`[UNKNOWN]`** (`8` or `9` if matching migrations) and the migration-derived `pg_proc` surviving function identity count remains **`29`**.)*
 
 ---
 
