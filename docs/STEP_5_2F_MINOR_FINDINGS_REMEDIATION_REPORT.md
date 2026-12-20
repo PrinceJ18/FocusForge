@@ -2,7 +2,7 @@
 
 > **Report File:** `docs/STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md`  
 > **Date:** 2026-12-10 *(restored 2026-12-13 after accidental overwrite with follow-up audit copy)*  
-> **Task:** Controlled Remediation of `SUP-01`, `SUP-02`, and Function-Definition Count Clarification (`SUP-03` Scope)  
+> **Task:** Controlled Remediation of `SUP-01`, `SUP-02`, and Function-Definition Count Clarification (`REM-03`; reassigned from `SUP-03`)  
 > **Final Remediation Verdict:** **`COMPLETE — VERIFIED (READY FOR FINAL APPROVAL)`**
 
 ---
@@ -17,7 +17,7 @@ This remediation task implemented strictly scoped documentation corrections foll
 Authorized scope was restricted to:
 - **`SUP-01`:** Lowercasing PostgreSQL's `PUBLIC` pseudo-role string argument (`'PUBLIC'` → `'public'`) in `has_function_privilege(...)` within Gate `G2d`, plus secondary inspection of Query `L6` in [`PHASE_1B_DATABASE_VERIFICATION.md`](../PHASE_1B_DATABASE_VERIFICATION.md).
 - **`SUP-02`:** Separating the `unlock_milestone` function definition/`search_path` citation (`20260715121000`) from its grant/revoke patch citation (`20260715122000`) in [`docs/database/RPCS_AND_TRIGGERS.md`](./database/RPCS_AND_TRIGGERS.md).
-- **`SUP-03` / Function-Definition Count Clarification:** Recalculating every `CREATE [OR REPLACE] FUNCTION` and `DROP FUNCTION` statement across all `46` SQL migrations under `supabase/migrations/`, removing earlier inaccurate `51`-statement / `21`-single-definition figures, and reconciling counts across both Step 5.2F reports and `RPCS_AND_TRIGGERS.md`.
+- **`REM-03` — Function-Definition Count Clarification** *(reassigned from `SUP-03` to avoid collision with [`SUP-03 — Unresolved Live State`](./STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L154))*: Recalculating every `CREATE [OR REPLACE] FUNCTION` and `DROP FUNCTION` statement across all `46` SQL migrations under `supabase/migrations/`, removing earlier inaccurate `51`-statement / `21`-single-definition figures, and reconciling counts across both Step 5.2F reports and `RPCS_AND_TRIGGERS.md`.
 
 ---
 
@@ -100,8 +100,8 @@ Reconciled across [`docs/STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L72-L110`](./
 | [`docs/database/LIVE_VERIFICATION_GATES.md`](./database/LIVE_VERIFICATION_GATES.md#L155) | Changed `'PUBLIC'` → `'public'` in `G2d` `has_function_privilege(...)` (`+1/-1` line) | Authorized (`SUP-01`) |
 | [`PHASE_1B_DATABASE_VERIFICATION.md`](../PHASE_1B_DATABASE_VERIFICATION.md#L212) | Changed `'PUBLIC'` → `'public'` in `L6` `ARRAY[...]` feeding `has_function_privilege(...)` (`+1/-1` line; pre-existing lines preserved) | Authorized (`SUP-01` Secondary) |
 | [`docs/database/RPCS_AND_TRIGGERS.md`](./database/RPCS_AND_TRIGGERS.md#L56) | Added `20260715121000#L11-81` for `unlock_milestone` definition/`search_path`; linked `20260715122000#L11-13` for grants (`+1/-1` line) | Authorized (`SUP-02`) |
-| [`docs/STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md`](./STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L72-L110) | Replaced `51`/`21` wording with `52` statements, `30` historical (`15×1`), `29` surviving (`14×1 + 15` multi: `9×2 + 5×3 + 1×4`), `22` subsequent same-identity definitions (`21` replacements + `1` recreation after `DROP`), `1` transition, `0` overloads | Authorized (`SUP-03`) |
-| [`docs/STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md`](./STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md#L30) | Corrected `51` → `52` `CREATE OR REPLACE FUNCTION` statements + reconciled breakdown (`+1/-1` line) | Authorized (`SUP-03`) |
+| [`docs/STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md`](./STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L72-L110) | Replaced `51`/`21` wording with `52` statements, `30` historical (`15×1`), `29` surviving (`14×1 + 15` multi: `9×2 + 5×3 + 1×4`), `22` subsequent same-identity definitions (`21` replacements + `1` recreation after `DROP`), `1` transition, `0` overloads | Authorized (`REM-03`) |
+| [`docs/STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md`](./STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md#L30) | Corrected `51` → `52` `CREATE OR REPLACE FUNCTION` statements + reconciled breakdown (`+1/-1` line) | Authorized (`REM-03`) |
 | [`docs/STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md`](./STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md) | Remediation report (subsequently synced with follow-up & terminology clarification) | Required deliverable |
 
 ---
@@ -110,8 +110,8 @@ Reconciled across [`docs/STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L72-L110`](./
 
 - **G2d & L6 Inspection:** Verified directly that [`LIVE_VERIFICATION_GATES.md#L155`](./database/LIVE_VERIFICATION_GATES.md#L155) uses `'public'`, retains `'anon'`, `'authenticated'`, `'service_role'` (`#L156-158`), and remains a read-only `pg_proc`/`pg_namespace` `SELECT`; verified [`PHASE_1B_DATABASE_VERIFICATION.md#L212`](../PHASE_1B_DATABASE_VERIFICATION.md#L212) uses `'public'` (`44,483` B, `401` lines unchanged elsewhere).
 - **Stale-String Scan:** Regex scan across `docs/**/*.md` and `PHASE_1B_DATABASE_VERIFICATION.md` returned **`0`** remaining `51`-statement references, **`0`** `"21 functions"` references, and **`0`** `has_function_privilege('PUBLIC', ...)` calls.
-- **Count Reconciliation Across Docs:** `RPCS_AND_TRIGGERS.md`, `STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md`, `STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md`, `STEP_5_2F_COUNT_RECONCILIATION_FOLLOWUP.md`, `STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md`, and this report agree completely on `29` surviving identities, `30` historical identities, `9` trigger functions, `9` migration-defined trigger attachments (`8` unconditional + `1` conditional `trg_compute_arena_total_score`; live `pg_trigger` `[UNKNOWN]`), `52` `CREATE OR REPLACE FUNCTION` statements (`30` initial + `21` replacements without `DROP` + `1` recreation after `DROP`), and `3` `DROP FUNCTION` statements.
-- **Link & Anchor Verification:** Verified relative paths and `#Lxx` source line anchors across all **`21`** Markdown files under `docs/` (`0` broken or out-of-range links).
+- **Count Reconciliation Across Docs:** Across their respective covered scopes, these documents agree and do not contradict one another: `STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md`, `STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md`, `STEP_5_2F_COUNT_RECONCILIATION_FOLLOWUP.md`, and this report align on `29` surviving identities, `30` historical identities, `9` trigger functions, `9` migration-defined trigger attachments (`8` unconditional + `1` conditional `trg_compute_arena_total_score`; live `pg_trigger` `[UNKNOWN]`), `52` `CREATE OR REPLACE FUNCTION` statements (`30` initial + `21` replacements without `DROP` + `1` recreation after `DROP`), and `3` `DROP FUNCTION` statements; [`RPCS_AND_TRIGGERS.md`](./database/RPCS_AND_TRIGGERS.md#L7-L16) aligns on the `29` surviving function identities, `9` trigger functions, and `9` migration-defined trigger attachments (live `pg_proc`/`pg_trigger` `[UNKNOWN]`); and [`STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md`](./STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md#L12-L18) aligns on the `52`/`3`/`30`/`29`/`21+1` definition-history counts.
+- **Link & Anchor Verification (`[HISTORICAL]` pre-Step 5.2F-R baseline):** At this report's `2026-12-13` restoration snapshot (prior to creating `STEP_5_2F_R_IMPLEMENTATION_REPORT.md`, `STEP_5_3_FINAL_DOCUMENTATION_CONSISTENCY_AUDIT.md`, and `STEP_5_4_IMPLEMENTATION_REPORT.md`), relative paths and `#Lxx` source line anchors passed across all **`21`** Markdown files then existing under `docs/` (`0` broken or out-of-range links).
 
 ---
 
@@ -140,6 +140,6 @@ Confirmed by direct file inspection and directory metadata checks:
 
 **Verdict: `REMEDIATION COMPLETE — READY FOR FINAL APPROVAL`**
 
-All three approved targets (`SUP-01` in `G2d` & `L6`, `SUP-02` `unlock_milestone` citations, and `SUP-03` exact `52`-statement / `30`-historical / `29`-surviving / `21+1`-subsequent-definition reconciliation) are verified resolved without touching protected files, code, migrations, Git, or Supabase.
+All three approved targets (`SUP-01` in `G2d` & `L6`, `SUP-02` `unlock_milestone` citations, and `REM-03` exact `52`-statement / `30`-historical / `29`-surviving / `21+1`-subsequent-definition reconciliation, while preserving `SUP-03 — Unresolved Live State` in `STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md#L154`) are verified resolved without touching protected files, code, migrations, Git, or Supabase.
 
 **Stopped after remediation report.** Awaiting ChatGPT's independent verification and the user's explicit approval.

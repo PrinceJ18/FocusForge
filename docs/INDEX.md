@@ -1,7 +1,7 @@
 # FocusForge Documentation Index
 
 > **Central Documentation & Continuity Hub (`docs/`)**  
-> **Status:** Master continuity documents (Step 4) and database documentation (`docs/database/`, Step 5.2) created. Remaining subdirectories remain planned for subsequent steps.
+> **Status:** Step 5 Complete — Repository Database Documentation Audited & Reconciled (`docs/database/`, Steps 5.1–5.4); Live Supabase Verification Gates Pending (`[UNKNOWN]`). Remaining subdirectories remain planned for subsequent steps.
 
 ---
 
@@ -24,18 +24,28 @@ docs/
 ├── STATUS.md                     # Existing — current project status, blockers & checkpoint
 ├── MASTER_CONTEXT.md             # Existing — canonical technical & product context
 ├── DECISION_LOG.md               # Existing — permanent decision register
-├── STEP_4_IMPLEMENTATION_REPORT.md # Existing — Step 4 implementation & verification report
-├── STEP_5_2_IMPLEMENTATION_REPORT.md # Existing — Step 5.2 database docs report
-├── PRODUCTIVITY_ARENA.md         # Existing (preserved; drifted vs current src/ implementation)
-├── architecture/                 # Existing directory (empty; planned architecture & module docs)
-├── database/                     # Existing — populated schema, RLS, RPC, index & migration docs (Step 5.2)
-├── adr/                          # Existing directory (empty; planned Architecture Decision Records)
-├── initiatives/                  # Existing directory — cross-cutting multi-phase initiatives
-│   ├── security-hardening/       # Existing directory (empty; planned consolidation/links)
-│   └── streak-overhaul/          # Existing directory (empty; planned design & verification docs)
-├── tasks/                        # Existing directory (empty; task folders to be mapped later)
-├── testing/                      # Existing directory (empty; planned QA & verification docs)
-└── archive/                      # Existing directory (empty; planned archive for superseded docs)
+├── STEP_4_IMPLEMENTATION_REPORT.md                    # Existing — Step 4 implementation & verification report
+├── STEP_5_2_IMPLEMENTATION_REPORT.md                  # Existing — Step 5.2 database docs implementation report
+├── STEP_5_2R_INDEPENDENT_AUDIT_REPORT.md              # Existing — Step 5.2R independent DB docs accuracy audit
+├── STEP_5_2C_IMPLEMENTATION_REPORT.md                 # Existing — Step 5.2C audit corrections report
+├── STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md               # Existing — Step 5.2F final DB docs acceptance audit
+├── STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md          # Existing — Step 5.2F supplemental signature & G2d audit
+├── STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md     # Existing — Step 5.2F SUP-01/SUP-02/REM-03 remediation report
+├── STEP_5_2F_COUNT_RECONCILIATION_FOLLOWUP.md         # Existing — Step 5.2F 52-CREATE / 30-identity follow-up audit
+├── STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md      # Existing — Step 5.2F 21+1 terminology clarification report
+├── STEP_5_2F_R_IMPLEMENTATION_REPORT.md               # Existing — Step 5.2F-R CL-01/CL-02 clarification report
+├── STEP_5_3_FINAL_DOCUMENTATION_CONSISTENCY_AUDIT.md  # Existing — Step 5.3 pre-closure consistency audit
+├── STEP_5_4_IMPLEMENTATION_REPORT.md                  # Existing — Step 5.4 closure sync & final remediation report
+├── PRODUCTIVITY_ARENA.md                              # Existing (preserved; drifted vs current src/ implementation)
+├── architecture/                                      # Existing directory (empty; planned architecture & module docs)
+├── database/                                          # Existing — repository-audited schema, RLS, RPC, index & migration docs (Step 5 Complete)
+├── adr/                                               # Existing directory (empty; planned Architecture Decision Records)
+├── initiatives/                                       # Existing directory — cross-cutting multi-phase initiatives
+│   ├── security-hardening/                            # Existing directory (empty; planned consolidation/links)
+│   └── streak-overhaul/                               # Existing directory (empty; planned design & verification docs)
+├── tasks/                                             # Existing directory (empty; task folders to be mapped later)
+├── testing/                                           # Existing directory (empty; planned QA & verification docs)
+└── archive/                                           # Existing directory (empty; planned archive for superseded docs)
 ```
 
 > **Note:** Empty subdirectories are intentionally kept free of placeholder files until populated in subsequent documentation steps.
@@ -46,9 +56,9 @@ docs/
 
 | Directory | Purpose | Current State |
 |---|---|---|
-| [`docs/`](./) | Root documentation hub housing `INDEX.md`, master continuity docs, and preserved feature docs. | Contains `INDEX.md`, `STATUS.md`, `MASTER_CONTEXT.md`, `DECISION_LOG.md`, `STEP_4_IMPLEMENTATION_REPORT.md`, `STEP_5_2_IMPLEMENTATION_REPORT.md`, and `PRODUCTIVITY_ARENA.md`. |
+| [`docs/`](./) | Root documentation hub housing `INDEX.md`, master continuity docs, and step audit/implementation reports. | Contains `INDEX.md`, `STATUS.md`, `MASTER_CONTEXT.md`, `DECISION_LOG.md`, `STEP_4` and `STEP_5_2`–`STEP_5_4` reports, and `PRODUCTIVITY_ARENA.md`. |
 | [`docs/architecture/`](./architecture/) | System architecture, module inventory, data flows, state slices, and frontend/backend boundaries. | Directory created; no files created yet (**Planned**). |
-| [`docs/database/`](./database/) | Authoritative schema reference, RLS matrix, RPC contracts, indexes, migration ledger, and live verification gates. | **Existing** — populated with 7 reference documents (Step 5.2). |
+| [`docs/database/`](./database/) | Authoritative schema reference, RLS matrix, RPC contracts, indexes, migration ledger, and live verification gates. | **Existing** — populated with 7 repository-audited & reconciled reference documents (**Step 5 Complete**; live DB state **`[UNKNOWN]`**). |
 | [`docs/adr/`](./adr/) | Numbered Architecture Decision Records capturing rationale, alternatives, and tradeoffs. | Directory created; no files created yet (**Planned**). |
 | [`docs/initiatives/`](./initiatives/) | Long-running multi-phase initiatives (`security-hardening/`, `streak-overhaul/`). | Directories created; no files created yet (**Planned**). |
 | [`docs/tasks/`](./tasks/) | Task-specific continuity specs and handoffs once task IDs and mappings are approved. | Directory created; intentionally empty (**Planned**). |
@@ -57,9 +67,9 @@ docs/
 
 ---
 
-## 4. Master Continuity Documents (Existing — Step 4)
+## 4. Master Continuity & Step Verification Documents (Existing — Steps 4–5.4)
 
-The core continuity documents in `docs/` now exist and maintain project identity, live status, and finalized decisions:
+The core continuity documents and Step 4–5 audit/implementation reports in `docs/` maintain project identity, verified status, finalized decisions, and database documentation traceability:
 
 | File | Role | Current Status |
 |---|---|---|
@@ -68,18 +78,28 @@ The core continuity documents in `docs/` now exist and maintain project identity
 | [`docs/DECISION_LOG.md`](./DECISION_LOG.md) | Chronological register of engineering, security, and product decisions. | **Existing** |
 | [`docs/STEP_4_IMPLEMENTATION_REPORT.md`](./STEP_4_IMPLEMENTATION_REPORT.md) | Step 4 creation and verification report. | **Existing** |
 | [`docs/STEP_5_2_IMPLEMENTATION_REPORT.md`](./STEP_5_2_IMPLEMENTATION_REPORT.md) | Step 5.2 database documentation implementation and verification report. | **Existing** |
+| [`docs/STEP_5_2R_INDEPENDENT_AUDIT_REPORT.md`](./STEP_5_2R_INDEPENDENT_AUDIT_REPORT.md) | Step 5.2R independent database documentation accuracy audit (`10` findings). | **Existing** |
+| [`docs/STEP_5_2C_IMPLEMENTATION_REPORT.md`](./STEP_5_2C_IMPLEMENTATION_REPORT.md) | Step 5.2C resolution report for all `10` Step 5.2R findings. | **Existing** |
+| [`docs/STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md`](./STEP_5_2F_FINAL_ACCEPTANCE_REPORT.md) | Step 5.2F final database documentation acceptance audit (`29` functions reconciled). | **Existing** |
+| [`docs/STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md`](./STEP_5_2F_SUPPLEMENTAL_SIGNATURE_AUDIT.md) | Step 5.2F supplemental signature inventory (`29` identities), overload check, and Gate `G2d` audit (`SUP-01`–`SUP-03`). | **Existing** |
+| [`docs/STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md`](./STEP_5_2F_MINOR_FINDINGS_REMEDIATION_REPORT.md) | Step 5.2F controlled remediation of `SUP-01` (`'public'`), `SUP-02` (`unlock_milestone`), and `REM-03` count clarification. | **Existing** |
+| [`docs/STEP_5_2F_COUNT_RECONCILIATION_FOLLOWUP.md`](./STEP_5_2F_COUNT_RECONCILIATION_FOLLOWUP.md) | Step 5.2F per-identity reconciliation (`52` CREATEs, `3` DROPs, `30` historical, `29` surviving identities). | **Existing** |
+| [`docs/STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md`](./STEP_5_2F_TERMINOLOGY_CLARIFICATION_REPORT.md) | Step 5.2F terminology clarification (`21` replacements without `DROP` + `1` recreation after `DROP`). | **Existing** |
+| [`docs/STEP_5_2F_R_IMPLEMENTATION_REPORT.md`](./STEP_5_2F_R_IMPLEMENTATION_REPORT.md) | Step 5.2F-R clarification of `CL-01` (historical `G2d`) and `CL-02` (trigger functions vs. migration attachments vs. live `pg_trigger`). | **Existing** |
+| [`docs/STEP_5_3_FINAL_DOCUMENTATION_CONSISTENCY_AUDIT.md`](./STEP_5_3_FINAL_DOCUMENTATION_CONSISTENCY_AUDIT.md) | Step 5.3 read-only pre-closure documentation consistency audit. | **Existing** |
+| [`docs/STEP_5_4_IMPLEMENTATION_REPORT.md`](./STEP_5_4_IMPLEMENTATION_REPORT.md) | Step 5.4 final minor corrections and Step 5 closure synchronization report. | **Existing** |
 
-### 4.1 Database Documentation (`docs/database/` — Existing — Step 5.2)
+### 4.1 Database Documentation (`docs/database/` — Existing — Step 5 Complete [Repo-Audited; Live DB `[UNKNOWN]`])
 
 | File | Role | Current Status |
 |---|---|---|
 | [`docs/database/README.md`](./database/README.md) | Database hub, evidence rules, topology summary, and type/deployment drift warnings. | **Existing** |
 | [`docs/database/SCHEMA_REFERENCE.md`](./database/SCHEMA_REFERENCE.md) | All 23 `public` tables, `private` schema, `'avatars'` bucket, columns, FKs, and constraints. | **Existing** |
 | [`docs/database/RLS_AND_PRIVILEGES.md`](./database/RLS_AND_PRIVILEGES.md) | RLS status, policies, table/column ACLs, and open privilege gaps. | **Existing** |
-| [`docs/database/RPCS_AND_TRIGGERS.md`](./database/RPCS_AND_TRIGGERS.md) | All 29 database functions, 9 triggers, `SECURITY DEFINER`/`search_path`, and cross-dependencies. | **Existing** |
+| [`docs/database/RPCS_AND_TRIGGERS.md`](./database/RPCS_AND_TRIGGERS.md) | All `29` repository-derived surviving function identities (`20` non-trigger + `9` trigger functions), `9` migration-defined trigger attachments (`8` unconditional + `1` conditional `trg_compute_arena_total_score`; live `pg_proc`/`pg_trigger` `[UNKNOWN]`), `SECURITY DEFINER`/`search_path`, and cross-dependencies. | **Existing** |
 | [`docs/database/INDEXES_AND_REALTIME.md`](./database/INDEXES_AND_REALTIME.md) | Unique/performance indexes and `supabase_realtime` publications. | **Existing** |
 | [`docs/database/MIGRATION_LEDGER.md`](./database/MIGRATION_LEDGER.md) | Chronological ledger of all 46 SQL migrations, anomalies, forks, and pending Phase 3 files. | **Existing** |
-| [`docs/database/LIVE_VERIFICATION_GATES.md`](./database/LIVE_VERIFICATION_GATES.md) | Consolidated `G0`/`G1`, `V1–V7`, `L1–L6`, and `Q1–Q6` read-only live checks. | **Existing** |
+| [`docs/database/LIVE_VERIFICATION_GATES.md`](./database/LIVE_VERIFICATION_GATES.md) | Consolidated `G0`/`G1`, `G2a–G2e`, `V1–V7`, `L1–L6`, and `Q1–Q6` read-only live checks (pending execution). | **Existing** |
 
 ---
 
@@ -148,4 +168,4 @@ The `.agents/` directory contains the active AI governance and engineering stand
 
 ---
 
-*Last Updated: 2026-12-09 (Step 5.2 — Database documentation created under `docs/database/`)*
+*Last Updated: 2026-12-19 (Step 5.4 — Step 5 Complete: repository database documentation audited & reconciled under `docs/database/`; live Supabase verification gates pending [`[UNKNOWN]`])*

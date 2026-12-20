@@ -32,7 +32,7 @@ Every database claim across `docs/database/` obeys the FocusForge evidence class
 | [`README.md`](./README.md) | This hub: evidence rules, document map, governance summary, and client-type / deployment drift warnings. |
 | [`SCHEMA_REFERENCE.md`](./SCHEMA_REFERENCE.md) | All `23` `public` tables, `private` schema, `'avatars'` storage bucket, columns, defaults, PKs/FKs, `CHECK`/`UNIQUE` constraints, and `src/lib/supabase.ts` drift. |
 | [`RLS_AND_PRIVILEGES.md`](./RLS_AND_PRIVILEGES.md) | RLS status, policy expressions, table/column/schema ACLs, `storage.objects` policies, and unpatched privilege gaps. |
-| [`RPCS_AND_TRIGGERS.md`](./RPCS_AND_TRIGGERS.md) | All `29` PostgreSQL functions (`20` non-trigger RPCs/helpers [`18` `public` + `2` `private`] + `9` trigger functions [`8` `public` + `1` `private`]), `9` trigger objects, `SECURITY DEFINER`/`search_path` posture, and cross-table dependencies. |
+| [`RPCS_AND_TRIGGERS.md`](./RPCS_AND_TRIGGERS.md) | All `29` repository-derived surviving function identities (`20` non-trigger RPCs/helpers [`18` `public` + `2` `private`] + `9` trigger functions [`8` `public` + `1` `private`]), `9` migration-defined trigger attachments (`8` unconditional + `1` conditional `trg_compute_arena_total_score`; live `pg_proc`/`pg_trigger` `[UNKNOWN]`), `SECURITY DEFINER`/`search_path` posture, and cross-table dependencies. |
 | [`INDEXES_AND_REALTIME.md`](./INDEXES_AND_REALTIME.md) | Performance indexes, idempotency partial unique indexes, constraint-backed unique indexes, and `supabase_realtime` publications. |
 | [`MIGRATION_LEDGER.md`](./MIGRATION_LEDGER.md) | Chronological inventory of all `46` SQL migrations, naming anomalies, repair/fork chains, pending Phase 3 items, and `DEPLOYMENT.md` staleness. |
 | [`LIVE_VERIFICATION_GATES.md`](./LIVE_VERIFICATION_GATES.md) | Consolidated live read-only verification gates (`V1–V7`, `L1–L6`, Phase 3 Step 1/2 checks) required before production mutations. |
@@ -48,7 +48,7 @@ Every database claim across `docs/database/` obeys the FocusForge evidence class
   - **`1`** locked-down **`private`** schema isolating internal XP & validation/ownership helpers.
   - **`1`** Storage bucket (`avatars`, public read, 5 MB limit, owner-folder writes).
   - **`1`** PostgreSQL extension enabled in migrations (`pg_trgm`).
-  - **`29`** PostgreSQL functions: **`20`** non-trigger RPC/helper functions (`18` in `public` + `2` in `private`) + **`9`** trigger functions (`8` in `public` + `1` in `private`), executing behind **`9`** trigger objects (`1` on `auth.users` + `8` on `public` tables).
+  - **`29`** repository-derived surviving function identities: **`20`** non-trigger RPC/helper functions (`18` in `public` + `2` in `private`) + **`9`** trigger functions (`8` in `public` + `1` in `private`), mapped to **`9`** migration-defined trigger attachments (`1` on `auth.users` + `7` unconditional on `public` tables + `1` conditional `trg_compute_arena_total_score` in `20260812000000#L183-L190`; live `pg_proc`/`pg_trigger` state **`[UNKNOWN]`**).
   - **`3`** Realtime-enabled tables (`arena_scores`, `arena_members`, `arena_activity`).
 
 ---
