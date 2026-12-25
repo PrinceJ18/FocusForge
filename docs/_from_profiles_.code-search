@@ -1,0 +1,4 @@
+# Query: .from("profiles")
+# ContextLines: 1
+
+.from("profiles")c
