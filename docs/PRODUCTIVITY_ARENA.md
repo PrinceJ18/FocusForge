@@ -54,7 +54,7 @@ All scoring logic is encapsulated in 100% pure TypeScript functions inside `src/
 
 $$\text{Arena Score} = \min\Big(100, \, \text{Round}\big(0.45 \cdot S_{\text{prod}} + 0.25 \cdot S_{\text{focus}} + 0.20 \cdot S_{\text{tasks}} + 0.10 \cdot S_{\text{challenge}}\big)\Big)$$
 
-- **Productivity Score (45%)**: Direct map from daily productivity engine (0–100).
+- **Productivity Score (45%)**: Direct map from daily productivity engine (0–100)
 - **Focus Time (25%)**: $S_{\text{focus}} = \min\big(100, \frac{\text{focusMinutes}}{120} \times 100\big)$ (target: 2 hours/day).
 - **Task Completion (20%)**: $S_{\text{tasks}} = \min\big(100, \frac{\text{tasksCompleted}}{5} \times 100\big)$ (target: 5 tasks/day).
 - **Daily Challenge (10%)**: 10 points awarded upon completing the daily challenge.
