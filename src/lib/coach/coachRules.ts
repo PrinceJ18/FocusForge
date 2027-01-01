@@ -236,8 +236,8 @@ const streakAtRisk: CoachRule = {
     const rec: CoachRecommendation = {
       id: 'rule_streak_at_risk',
       title: 'Streak at Risk!',
-      description: `Your ${profile.streak}-day streak will break if you don't log any activity today. No focus sessions or completed tasks recorded yet.`,
-      action: 'Complete at least one task or start a quick 25-minute focus session to keep your streak alive.',
+      description: `Your ${profile.streak}-day streak requires meeting your daily focus-time target before midnight IST (Asia/Kolkata). No focus minutes have been logged today — tasks alone do not preserve normal streaks.`,
+      action: 'Start a focus session toward your daily focus target before midnight IST. If you miss a day, you can restore it the next day (IST) with 1.5× focus time (up to 5 revivals per rolling 30 days).',
       priority: 'critical',
       category: 'streak',
       icon: '🔥',
@@ -251,16 +251,16 @@ const streakAtRisk: CoachRule = {
       impact: 'high',
       urgency: 'high',
       confidence: 'high',
-      estimatedBenefit: `Preserves your active ${profile.streak}-day streak and prevents XP reset.`,
+      estimatedBenefit: `Preserves your active ${profile.streak}-day streak without spending one of your 5 rolling 30-day revivals.`,
       estimatedEffort: 'low',
       explainability: {
-        why: `User has an active streak of ${profile.streak} days, but 0 focus sessions and 0 completed tasks have been recorded today.`,
+        why: `User has an active streak of ${profile.streak} days, but 0 focus minutes have been logged today (IST). Normal streaks require focus time (not tasks alone); missed days allow a next-day 1.5× focus revival.`,
         triggerMetrics: [
           { label: 'Current Streak', current: profile.streak, threshold: 1, unit: 'days' },
           { label: "Today's Focus", current: todayFocus, threshold: 1, unit: 'min' },
           { label: "Today's Completed Tasks", current: todayTasks, threshold: 1, unit: 'tasks' },
         ],
-        expectedImprovement: 'Extends consecutive active days counter and boosts habit momentum.',
+        expectedImprovement: 'Extends consecutive active IST days and avoids needing a 1.5× focus-time revival tomorrow.',
         relatedMetrics: ['streak', 'currentStreak', 'focusConsistencyRate'],
       },
     };

@@ -30,18 +30,19 @@ import { clamp, safePercent, calculateSpendingVelocity, getTodayDateString } fro
  * Evaluates the risk of current streak breaking today.
  */
 export function evaluateStreakLossRisk(input: CoachInput): StreakLossRisk {
-  const { profile, analytics, tasks } = input;
-  const now = new Date();
-  const currentHour = now.getHours();
-  const hoursRemaining = Math.max(0, 24 - currentHour);
-  const todayStr = getTodayDateString(now);
-
-  const todayCompletedTasks = tasks.filter(
-    t => t.status === 'completed' && t.completed_at && t.completed_at.startsWith(todayStr)
-  ).length;
+  const { profile, analytics } = input;
+  const currentHourIST = Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      hour12: false,
+    }).format(new Date())
+  ) % 24;
+  const hoursRemaining = Math.max(0, 24 - currentHourIST);
   const todayFocus = analytics.todayFocusMin;
 
-  const hasActivityToday = todayCompletedTasks > 0 || todayFocus > 0;
+  // Normal streaks depend on focus sessions (not tasks alone) in IST (Asia/Kolkata).
+  const hasFocusToday = todayFocus > 0;
 
   if (profile.streak === 0) {
     return {
@@ -49,21 +50,21 @@ export function evaluateStreakLossRisk(input: CoachInput): StreakLossRisk {
       isImminent: false,
       hoursRemainingToday: hoursRemaining,
       probability: 'none',
-      advice: 'No active streak currently. Start a 25m focus session or finish 1 task to start a new streak!',
+      advice: 'No active streak currently. Hit your daily focus-time target (IST) to start a new streak! Missed days can be revived the next day (IST) with 1.5× focus time.',
     };
   }
 
-  if (hasActivityToday) {
+  if (hasFocusToday) {
     return {
       riskScore: 0,
       isImminent: false,
       hoursRemainingToday: hoursRemaining,
       probability: 'none',
-      advice: `Your ${profile.streak}-day streak is secured for today! Excellent consistency.`,
+      advice: `Focus activity logged for today (IST) toward your ${profile.streak}-day streak. Keep hitting your daily focus target before midnight IST!`,
     };
   }
 
-  // Activity has not occurred yet today
+  // No focus minutes logged yet today (IST)
   let riskScore = 20; // Baseline reminder
   let probability: StreakLossRisk['probability'] = 'low';
 
@@ -85,8 +86,8 @@ export function evaluateStreakLossRisk(input: CoachInput): StreakLossRisk {
 
   const advice =
     hoursRemaining <= 4
-      ? `CRITICAL: Only ${hoursRemaining} hours left today! Complete 1 quick task or a 10m timer to protect your ${profile.streak}-day streak.`
-      : `Log at least one task or focus session before midnight to keep your ${profile.streak}-day streak alive.`;
+      ? `CRITICAL: Only ${hoursRemaining} hours left today (IST)! Log focus time toward your daily target to protect your ${profile.streak}-day streak (tasks alone do not count). Otherwise, you can restore it tomorrow with 1.5× focus time (max 5 per 30 days).`
+      : `Hit your daily focus-time target before midnight IST to keep your ${profile.streak}-day streak alive. Missed days can be revived the next day (IST) with 1.5× focus time (up to 5 revivals per rolling 30 days).`;
 
   return {
     riskScore,

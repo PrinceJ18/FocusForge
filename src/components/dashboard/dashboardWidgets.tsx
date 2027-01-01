@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Sparkles, Award, Timer, CheckSquare, Zap, Calendar, BarChart3,
@@ -8,6 +8,8 @@ import {
 import { format, parseISO } from 'date-fns';
 import { formatCurrency } from '../../lib/formatUtils';
 import { formatFocusTime } from '../../lib/formatUtils';
+import { getISTToday } from '../../lib/dateUtils';
+import { supabase } from '../../lib/supabase';
 
 import DashboardWidget from './DashboardWidget';
 import KpiCard from './KpiCard';
@@ -17,7 +19,7 @@ import AiCoachWidget from './AiCoachWidget';
 import { UserAvatar } from '../ui/UserAvatar';
 
 // Import Types
-import { Task, RecurringExpense } from '../../store/useStore';
+import { useStore, Task, RecurringExpense } from '../../store/useStore';
 
 export type WidgetCategory = 'Overview' | 'Productivity' | 'Finance' | 'Analytics' | 'Insights';
 
@@ -774,9 +776,274 @@ const GoalTrackerWidget: React.FC<WidgetProps> = ({ context }) => {
               </div>
             </div>
           </div>
+
+          {/* Conditional Streak Revival row (only shown when yesterday IST was missed & eligible) */}
+          <StreakRevivalRow />
         </div>
       </DashboardWidget>
     </>
+  );
+};
+
+// -------------------------------------------------------
+// StreakRevivalRow — Phase 4.1.1 (Minimal inline revival UI)
+// -------------------------------------------------------
+const MAX_REVIVALS_30D = 5;
+
+function shiftISODate(isoDate: string, deltaDays: number): string {
+  const baseMs = Date.parse(`${isoDate}T00:00:00Z`);
+  return new Date(baseMs + deltaDays * 86_400_000).toISOString().slice(0, 10);
+}
+
+const StreakRevivalRow: React.FC = () => {
+  const user = useStore((s) => s.user);
+  const focusSessions = useStore((s) => s.focusSessions);
+  const preferences = useStore((s) => s.preferences);
+  const updateProfile = useStore((s) => s.updateProfile);
+  const showNotification = useStore((s) => s.showNotification);
+
+  const [revivalsUsed30d, setRevivalsUsed30d] = useState<number>(0);
+  const [revivedMissedDates, setRevivedMissedDates] = useState<Set<string>>(new Set());
+  const [snapshotTarget, setSnapshotTarget] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const todayIST = getISTToday();
+  const yesterdayIST = shiftISODate(todayIST, -1);
+  const dayBeforeIST = shiftISODate(todayIST, -2);
+  const windowStartIST = shiftISODate(todayIST, -29);
+
+  // Load rolling 30-day revival ledger & yesterday's target snapshot gracefully
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const [revivalsRes, snapRes] = await Promise.all([
+          supabase
+            .from('streak_revivals')
+            .select('missed_date, revived_on_date')
+            .eq('user_id', user.id)
+            .gte('revived_on_date', windowStartIST),
+          supabase
+            .from('daily_progress_snapshots')
+            .select('focus_target_minutes')
+            .eq('user_id', user.id)
+            .eq('snapshot_date', yesterdayIST)
+            .maybeSingle(),
+        ]);
+
+        if (!active) return;
+
+        if (!revivalsRes.error && Array.isArray(revivalsRes.data)) {
+          setRevivalsUsed30d(revivalsRes.data.length);
+          setRevivedMissedDates(new Set(revivalsRes.data.map((r) => r.missed_date)));
+        }
+
+        if (!snapRes.error && snapRes.data && typeof snapRes.data.focus_target_minutes === 'number' && snapRes.data.focus_target_minutes > 0) {
+          setSnapshotTarget(snapRes.data.focus_target_minutes);
+        }
+      } catch {
+        // Migration not yet applied or offline — keep UI silent without crashing
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, yesterdayIST, windowStartIST]);
+
+  const eligibility = useMemo(() => {
+    let yesterdayMinutes = 0;
+    let todayMinutes = 0;
+    let dayBeforeHasSession = false;
+
+    for (const s of focusSessions) {
+      const d = s.session_date?.slice(0, 10);
+      if (d === yesterdayIST) yesterdayMinutes += s.minutes || 0;
+      if (d === todayIST) todayMinutes += s.minutes || 0;
+      if (d === dayBeforeIST && (s.minutes || 0) > 0) dayBeforeHasSession = true;
+    }
+
+    const dayBeforeActive = dayBeforeHasSession || revivedMissedDates.has(dayBeforeIST);
+    const alreadyRevived = revivedMissedDates.has(yesterdayIST);
+    const baseTarget =
+      snapshotTarget && snapshotTarget > 0
+        ? snapshotTarget
+        : preferences?.default_daily_focus_goal && preferences.default_daily_focus_goal > 0
+          ? preferences.default_daily_focus_goal
+          : 120;
+    const requiredMinutes = Math.ceil(baseTarget * 1.5);
+    const remaining = Math.max(0, MAX_REVIVALS_30D - revivalsUsed30d);
+
+    return {
+      show:
+        Boolean(user?.id) &&
+        yesterdayMinutes === 0 &&
+        dayBeforeActive &&
+        !alreadyRevived &&
+        remaining > 0,
+      todayMinutes,
+      requiredMinutes,
+      remaining,
+      canRestore: todayMinutes >= requiredMinutes,
+    };
+  }, [user?.id, focusSessions, yesterdayIST, todayIST, dayBeforeIST, revivedMissedDates, snapshotTarget, preferences?.default_daily_focus_goal, revivalsUsed30d]);
+
+  const handleRestoreStreak = useCallback(async () => {
+    if (!user?.id || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.rpc('revive_streak', { p_today: todayIST });
+
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        const isMissingRpc = error.code === 'PGRST202' || msg.includes('could not find the function') || msg.includes('does not exist');
+        showNotification({
+          type: 'error',
+          title: isMissingRpc ? 'Revival Unavailable' : 'Restore Failed',
+          message: isMissingRpc
+            ? 'Streak revival is not enabled on the database yet. Please apply the latest migration.'
+            : error.message || 'Could not restore streak. Please try again.',
+        });
+        return;
+      }
+
+      if (!data || typeof data !== 'object') {
+        showNotification({
+          type: 'error',
+          title: 'Restore Failed',
+          message: 'Unexpected response from streak revival service.',
+        });
+        return;
+      }
+
+      if (typeof data.revivals_used_30d === 'number') {
+        setRevivalsUsed30d(data.revivals_used_30d);
+      }
+
+      if (data.revived === true) {
+        setRevivedMissedDates((prev) => new Set(prev).add(yesterdayIST));
+        updateProfile({
+          ...(typeof data.streak === 'number' ? { streak: data.streak } : {}),
+          ...(typeof data.last_active_date === 'string' && data.last_active_date.length > 0
+            ? { last_active_date: data.last_active_date }
+            : {}),
+        });
+        showNotification({
+          type: 'xp',
+          title: 'Streak Restored!',
+          message: `Your streak is back to ${data.streak} day${data.streak === 1 ? '' : 's'} (${data.revivals_remaining_30d}/${MAX_REVIVALS_30D} revivals left).`,
+        });
+        return;
+      }
+
+      if (data.already_revived === true || data.reason === 'already_revived') {
+        setRevivedMissedDates((prev) => new Set(prev).add(yesterdayIST));
+        if (typeof data.streak === 'number') {
+          updateProfile({ streak: data.streak });
+        }
+        showNotification({
+          type: 'info',
+          title: 'Already Restored',
+          message: 'Yesterday’s missed day has already been revived.',
+        });
+        return;
+      }
+
+      switch (data.reason) {
+        case 'revival_limit_reached':
+          setRevivalsUsed30d(MAX_REVIVALS_30D);
+          showNotification({
+            type: 'info',
+            title: 'Revival Limit Reached',
+            message: `You have used all ${MAX_REVIVALS_30D} streak revivals in the last 30 days.`,
+          });
+          break;
+        case 'insufficient_minutes':
+          if (typeof data.target_minutes === 'number' && data.target_minutes > 0) {
+            setSnapshotTarget(data.target_minutes);
+          }
+          showNotification({
+            type: 'info',
+            title: 'More Focus Needed',
+            message: `Log ${data.required_minutes}m focus today (1.5× yesterday’s target). Currently ${data.achieved_minutes}m.`,
+          });
+          break;
+        case 'yesterday_not_missed':
+          showNotification({
+            type: 'info',
+            title: 'No Revival Needed',
+            message: 'Yesterday already has recorded focus activity.',
+          });
+          break;
+        case 'no_prior_streak':
+          showNotification({
+            type: 'info',
+            title: 'No Prior Streak',
+            message: 'No active streak ended the day before yesterday.',
+          });
+          break;
+        default:
+          showNotification({
+            type: 'error',
+            title: 'Restore Failed',
+            message: 'Unable to revive streak right now.',
+          });
+      }
+    } catch {
+      showNotification({
+        type: 'error',
+        title: 'Restore Failed',
+        message: 'Network error while attempting to restore your streak.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [user?.id, isSubmitting, todayIST, yesterdayIST, showNotification, updateProfile]);
+
+  if (!eligibility.show) return null;
+
+  const pct = eligibility.requiredMinutes > 0
+    ? Math.min(100, Math.round((eligibility.todayMinutes / eligibility.requiredMinutes) * 100))
+    : 0;
+
+  return (
+    <div className="goal-tracker-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(168,85,247,0.15)', color: '#c084fc' }}>
+            <Sparkles size={14} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-text-primary truncate">Yesterday missed (IST)</div>
+            <div className="text-[10px] text-text-muted">{eligibility.remaining}/{MAX_REVIVALS_30D} revivals left (30d)</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleRestoreStreak}
+          disabled={!eligibility.canRestore || isSubmitting}
+          className="px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{
+            background: eligibility.canRestore ? 'rgba(168,85,247,0.2)' : 'rgba(148,163,184,0.1)',
+            color: eligibility.canRestore ? '#d8b4fe' : 'var(--text-muted)',
+            border: eligibility.canRestore ? '1px solid rgba(168,85,247,0.35)' : '1px solid var(--border-color)',
+          }}
+        >
+          {isSubmitting ? 'Restoring...' : 'Restore Streak'}
+        </button>
+      </div>
+      <div>
+        <div className="flex justify-between items-center mb-1">
+          <span className="text-[10px] text-text-muted">1.5× Focus Revival Progress</span>
+          <span className="text-[10px] font-bold text-purple-300">{eligibility.todayMinutes} / {eligibility.requiredMinutes}m</span>
+        </div>
+        <div className="daily-progress-bar-track">
+          <div className="daily-progress-bar-fill" style={{ width: `${pct}%`, background: eligibility.canRestore ? '#a855f7' : '#64748b' }} />
+        </div>
+      </div>
+    </div>
   );
 };
 

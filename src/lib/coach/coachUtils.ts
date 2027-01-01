@@ -345,24 +345,24 @@ export function predictMonthlyValue(
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * Determines if the user's streak is at risk of breaking.
+ * Determines if the user's streak is at risk of breaking today (IST / Asia/Kolkata).
  *
- * A streak is considered at risk if:
- * 1. The user has an active streak (> 0 days)
- * 2. No focus sessions or completed tasks have been recorded today
+ * A normal streak depends strictly on focus-time activity before midnight IST —
+ * completing tasks alone does not preserve a normal streak (missed days may be
+ * revived the next day in IST with 1.5× focus time, up to 5 revivals per rolling 30 days).
  *
  * @param currentStreak - Current consecutive-day streak
- * @param todayFocusMinutes - Focus minutes logged today
- * @param todayCompletedTasks - Tasks completed today
+ * @param todayFocusMinutes - Focus minutes logged today (IST)
+ * @param _todayCompletedTasks - Retained for signature compatibility (not counted for normal streaks)
  * @returns Whether the streak is at risk
  */
 export function calculateStreakRisk(
   currentStreak: number,
   todayFocusMinutes: number,
-  todayCompletedTasks: number
+  _todayCompletedTasks: number
 ): boolean {
   if (currentStreak <= 0) return false;
-  return todayFocusMinutes === 0 && todayCompletedTasks === 0;
+  return todayFocusMinutes === 0;
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -27,6 +27,7 @@ import {
 import { useStore, type FocusSession, type Task, type Expense } from '../../store/useStore';
 import { formatCurrency } from '../../lib/formatUtils';
 import { formatFocusTime } from '../../lib/formatUtils';
+import { formatISTDate } from '../../lib/dateUtils';
 import type { AnalyticsPeriod } from '../../lib/statistics/analyticsEngine';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -106,10 +107,11 @@ const FocusHeatMap = memo(function FocusHeatMap({ period }: FocusHeatMapProps) {
       }
     });
 
-    // Completed Tasks
+    // Completed Tasks (convert ISO timestamp to IST calendar date)
     tasks.forEach((t) => {
       if (t.status === 'completed' && t.completed_at) {
-        const dStr = t.completed_at.slice(0, 10);
+        const parsed = new Date(t.completed_at);
+        const dStr = !isNaN(parsed.getTime()) ? formatISTDate(parsed) : t.completed_at.slice(0, 10);
         const record = getOrCreate(dStr);
         record.completedTasks.push(t);
         // XP estimate per task priority
@@ -137,10 +139,11 @@ const FocusHeatMap = memo(function FocusHeatMap({ period }: FocusHeatMapProps) {
       }
     });
 
-    // XP Events
+    // XP Events (convert ISO timestamp to IST calendar date)
     events.forEach(ev => {
       if (ev.timestamp && ev.metadata?.xpEarned) {
-        const dStr = ev.timestamp.slice(0, 10);
+        const parsed = new Date(ev.timestamp);
+        const dStr = !isNaN(parsed.getTime()) ? formatISTDate(parsed) : ev.timestamp.slice(0, 10);
         const record = getOrCreate(dStr);
         record.xpEarned += Number(ev.metadata.xpEarned) || 0;
       }
