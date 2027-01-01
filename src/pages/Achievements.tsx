@@ -66,6 +66,11 @@ export default function Achievements() {
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'focus' | 'finance' | 'tasks' | 'xp' | 'achievements' | 'reports'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
 
+  // Layout tab & mobile-friendly badge inspection state
+  const [activeTab, setActiveTab] = useState<'overview' | 'badges' | 'achievements' | 'history'>('overview');
+  const [activeLogTab, setActiveLogTab] = useState<'all' | 'xp' | 'levels'>('all');
+  const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null);
+
   // ═══ Daily Challenge state & logic ═══
   const today = getISTToday();
   const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
@@ -335,77 +340,82 @@ export default function Achievements() {
     });
   }, [events, searchQuery, categoryFilter, timeFilter]);
 
+  const unlockedBadgeCount = badgeCollection.filter(b => b.isUnlocked).length;
+  const unlockedAchievementCount = achievements.filter(a => a.isUnlocked).length;
+  const selectedBadge = selectedBadgeId ? badgeCollection.find(b => b.id === selectedBadgeId) || null : null;
+
+  const achievementTabs: { id: 'overview' | 'badges' | 'achievements' | 'history'; label: string; icon: React.ElementType }[] = [
+    { id: 'overview', label: 'Overview', icon: Map },
+    { id: 'badges', label: `Badges (${unlockedBadgeCount}/${badgeCollection.length})`, icon: Award },
+    { id: 'achievements', label: `Achievements (${unlockedAchievementCount}/${achievements.length})`, icon: Trophy },
+    { id: 'history', label: 'History & Logs', icon: Activity },
+  ];
+
   return (
     <div className="space-y-6 pb-16 page-enter" style={{ fontFamily: 'Inter, sans-serif' }}>
 
-      {/* SECTION 1: Profile Summary */}
-      <section className="glass-card p-5 sm:p-6 md:p-8 relative overflow-hidden" style={{ background: 'linear-gradient(145deg, rgba(16,12,30,0.8), rgba(26,16,48,0.7))', borderColor: 'rgba(168,85,247,0.25)' }}>
-        <div className="absolute top-0 right-0 w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-pink-600/10 rounded-full blur-[100px] pointer-events-none" />
+      {/* PINNED TOP 1: Compact 1-Row Hero Strip */}
+      <section className="glass-card p-4 sm:p-5 relative overflow-hidden" style={{ background: 'linear-gradient(145deg, rgba(16,12,30,0.8), rgba(26,16,48,0.7))', borderColor: 'rgba(168,85,247,0.25)' }}>
+        <div className="absolute top-0 right-0 w-64 h-64 bg-purple-600/10 rounded-full blur-[90px] pointer-events-none" />
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 z-10 relative">
-          <div className="flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
-            <div className="w-24 h-24 rounded-3xl flex items-center justify-center text-4xl font-extrabold relative shadow-[0_0_30px_rgba(168,85,247,0.35)]" style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', color: 'var(--text-primary)' }}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 z-10 relative">
+          {/* Avatar + Identity */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-extrabold relative flex-shrink-0 shadow-[0_0_24px_rgba(168,85,247,0.3)]" style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', color: 'var(--text-primary)' }}>
               {(profile.display_name || user?.email || 'U')[0].toUpperCase()}
-              <div className="absolute -bottom-2 -right-2 bg-yellow-500 text-black text-xs font-black rounded-full px-2 py-0.5 border-2 border-slate-950">
+              <div className="absolute -bottom-1.5 -right-1.5 bg-yellow-500 text-black text-[10px] font-black rounded-full px-1.5 py-0.5 border-2 border-slate-950">
                 Lvl {levelInfo.level}
               </div>
             </div>
-            <div>
-              <h2 className="text-3xl font-black gradient-text tracking-tight mb-1" style={{ fontFamily: 'Space Grotesk' }}>
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-2xl font-black gradient-text tracking-tight truncate" style={{ fontFamily: 'Space Grotesk' }}>
                 {profile.display_name || user?.email?.split('@')[0] || 'Explorer'}
               </h2>
-              <p className="text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
-                Member Since: {joinDate}
-              </p>
-              <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 border border-orange-500/30 text-orange-400">
-                  <Flame size={12} className="fill-orange-400" />
-                  Streak: {profile.streak} Days
-                </span>
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/10 border border-purple-500/30 text-purple-400">
-                  <Zap size={12} className="fill-purple-400" />
-                  {profile.xp} Total XP
-                </span>
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-                  <Award size={12} />
-                  {badgeCollection.filter(b => b.isUnlocked).length} Badges
-                </span>
-              </div>
+              <p className="text-xs text-text-muted">Member since {joinDate} • {profile.xp} Total XP</p>
             </div>
           </div>
 
-          <div className="w-full lg:w-96 flex flex-col gap-4 bg-slate-950/40 p-5 rounded-2xl border border-border">
-            <div className="flex justify-between items-center text-xs font-semibold">
-              <span style={{ color: 'var(--text-secondary)' }}>XP PROGRESS TO LEVEL {levelInfo.level + 1}</span>
+          {/* Compact XP bar */}
+          <div className="flex-1 lg:max-w-xs w-full">
+            <div className="flex justify-between items-center text-[11px] font-semibold mb-1">
+              <span className="text-text-secondary">To Level {levelInfo.level + 1}</span>
               <span className="text-purple-400">{levelInfo.progress} / 100 XP</span>
             </div>
-            <div className="w-full bg-slate-900 rounded-full h-3.5 overflow-hidden p-0.5 border border-border">
-              <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full transition-all duration-500" style={{ width: `${levelInfo.progress}%` }} />
+            <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-border">
+              <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-500" style={{ width: `${levelInfo.progress}%` }} />
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-4 mt-2">
-              <div className="text-center p-3 bg-background-card rounded-xl border border-border">
-                <div className="text-xs text-text-muted mb-1">Productivity Score</div>
-                <div className="text-2xl font-black text-cyan-400">{productivityScore}</div>
-              </div>
-              <div className="text-center p-3 bg-background-card rounded-xl border border-border">
-                <div className="text-xs text-text-muted mb-1">Achievements</div>
-                <div className="text-2xl font-black text-pink-400">{achievements.filter(a => a.isUnlocked).length} / {achievements.length}</div>
-              </div>
-            </div>
+          {/* Compact Inline Metric Badges */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-500/10 border border-orange-500/30 text-orange-400">
+              <Flame size={12} className="fill-orange-400" />
+              {profile.streak}d
+            </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+              <Award size={12} />
+              {unlockedBadgeCount}/{badgeCollection.length}
+            </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-pink-500/10 border border-pink-500/30 text-pink-400">
+              <Trophy size={12} />
+              {unlockedAchievementCount}/{achievements.length}
+            </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/10 border border-purple-500/30 text-purple-300">
+              <Zap size={12} />
+              Score {productivityScore}
+            </span>
           </div>
         </div>
       </section>
 
-      {/* DAILY CHALLENGES (Moved from Rewards) */}
-      <section className="glass-card p-5 sm:p-6">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-          <Target size={20} style={{ color: '#a855f7' }} />
+      {/* PINNED TOP 2: Daily Challenges Bar */}
+      <section className="glass-card p-4 sm:p-5">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+          <Target size={18} style={{ color: '#a855f7' }} />
           Daily Challenges
-          <span className="text-xs px-2 py-0.5 rounded-full ml-2 font-semibold tracking-wide uppercase" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7' }}>Resets daily</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-full ml-1 font-semibold tracking-wide uppercase" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7' }}>Resets daily</span>
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {DAILY_CHALLENGES.map((challenge) => {
             const isDone = checkChallengeCompletion(challenge.id, { focusSessions, tasks, expenses });
 
@@ -458,101 +468,41 @@ export default function Achievements() {
         </div>
       </section>
 
-      {/* SEARCH & FILTERS BAR */}
-      <section className="glass-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="relative w-full md:w-80">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input
-            type="text"
-            placeholder="Search Achievements, Badges, XP..."
-            className="input-glass w-full pl-10 pr-4 py-2"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-1.5 text-xs text-text-muted mr-2">
-            <Filter size={14} /> Filters:
-          </div>
-          <select
-            className="input-glass px-3 py-1.5 text-xs text-text-secondary"
-            style={{ colorScheme: 'dark' }}
-            value={categoryFilter}
-            onChange={(e: any) => setCategoryFilter(e.target.value)}
-          >
-            <option value="all">All Categories</option>
-            <option value="focus">Focus</option>
-            <option value="finance">Finance</option>
-            <option value="tasks">Tasks</option>
-            <option value="xp">XP Logs</option>
-            <option value="achievements">Achievements</option>
-            <option value="reports">Reports</option>
-          </select>
-          <select
-            className="input-glass px-3 py-1.5 text-xs text-text-secondary"
-            style={{ colorScheme: 'dark' }}
-            value={timeFilter}
-            onChange={(e: any) => setTimeFilter(e.target.value)}
-          >
-            <option value="all">All Time</option>
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
-            <option value="year">This Year</option>
-          </select>
-        </div>
-      </section>
+      {/* 4-TAB NAVIGATION */}
+      <div
+        className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-border bg-white/[0.02] w-fit max-w-full"
+        role="tablist"
+        aria-label="Achievements sections"
+      >
+        {achievementTabs.map((tab) => {
+          const TabIcon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35 shadow-sm'
+                  : 'text-text-muted hover:text-text-primary hover:bg-white/[0.04] border border-transparent'
+              }`}
+            >
+              <TabIcon size={14} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* GRID LAYOUT FOR VARIOUS TIMELINES AND SECTION PANELS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-        {/* LEFT COLUMN: SECTION 2 (Achievement Timeline) & SECTION 10 (Journey Map) */}
-        <div className="lg:col-span-2 space-y-8">
-
-          {/* SECTION 2: Achievement Timeline */}
+      {/* ─── TAB 1: OVERVIEW (Default) ─── */}
+      {activeTab === 'overview' && (
+        <div role="tabpanel" aria-label="Overview" className="space-y-6 animate-fadeIn">
+          {/* Journey Roadmap */}
           <div className="glass-card p-5 sm:p-6">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-              <Trophy className="text-yellow-500" size={20} />
-              Key Milestones Timeline
-            </h2>
-            {keyTimelineEvents.length === 0 ? (
-              <div className="text-center py-8 text-text-muted text-sm">No milestones logged yet. Keep focusing!</div>
-            ) : (
-              <div className="max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                <div className="relative pl-6 border-l border-purple-500/20 space-y-6 ml-2">
-                  {keyTimelineEvents.map((evt, idx) => (
-                    <div key={idx} className="relative group">
-                      {/* Circle Dot */}
-                      <div className="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-slate-950 border-2 border-purple-500 flex items-center justify-center group-hover:scale-125 transition-transform">
-                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
-                      </div>
-                      {/* Event Box */}
-                      <div className="glass-card p-4 hover:border-purple-500/40 transition-all duration-300" style={{ background: 'rgba(255,255,255,0.015)' }}>
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-xs font-bold text-purple-400 uppercase tracking-widest">{evt.type}</span>
-                          <span className="text-xs text-text-muted flex items-center gap-1">
-                            <Calendar size={10} />
-                            {evt.date}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-xl">{evt.icon}</span>
-                          <div>
-                            <h4 className="text-sm font-semibold text-text-primary">{evt.title}</h4>
-                            <p className="text-xs text-text-muted">{evt.desc}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* SECTION 10: Journey Roadmap */}
-          <div className="glass-card p-5 sm:p-6">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
+            <h2 className="text-xl font-bold mb-5 flex items-center gap-2 text-text-primary">
               <Map className="text-cyan-400" size={20} />
               Your Journey Roadmap
             </h2>
@@ -587,7 +537,7 @@ export default function Achievements() {
             </div>
 
             {/* Upcoming Goals in Roadmap */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
               <div className="p-4 bg-background-card rounded-xl border border-border flex gap-3.5">
                 <div className="text-2xl text-purple-400 font-bold">🏆</div>
                 <div>
@@ -614,283 +564,444 @@ export default function Achievements() {
               </div>
             </div>
           </div>
-        </div>
 
-        {/* RIGHT COLUMN: SECTION 8 (Milestones) & SECTION 9 (Statistics) */}
-        <div className="space-y-8">
-
-          {/* SECTION 8: Milestones */}
-          <div className="glass-card p-5 sm:p-6">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-              <Sparkles className="text-pink-400" size={20} />
-              Important Milestones
-            </h2>
-            <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              {MILESTONES.map((mile) => {
-                const statsObj = {
-                  totalFocusSessions,
-                  totalFocusMinutes,
-                  completedTasks,
-                  totalExpensesCount,
-                  totalSavings,
-                  longestStreak: Math.max(profile.streak || 0, 1),
-                  daysActive,
-                  totalXP: profile.xp,
-                };
-                const curVal = mile.currentValue(statsObj);
-                const isReached = curVal >= mile.targetValue;
-                const progressPct = Math.min(100, Math.floor((curVal / mile.targetValue) * 100));
-
-                return (
-                  <div key={mile.id} className="p-3 bg-background-card rounded-xl border border-border flex items-center justify-between gap-3 hover:bg-background-card-hover transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-slate-900 border border-border flex items-center justify-center text-lg">
-                        {mile.icon}
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-text-primary">{mile.title}</h4>
-                        <p className="text-[10px] text-text-muted mt-0.5">{mile.description}</p>
-                        {/* Progress Bar */}
-                        <div className="w-32 bg-slate-950 h-1 rounded-full mt-2 overflow-hidden">
-                          <div className="bg-pink-500 h-full" style={{ width: `${progressPct}%` }} />
+          {/* Timelines Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Key Milestones Timeline (flattened rows — no nested glass-card) */}
+            <div className="lg:col-span-2 glass-card p-5 sm:p-6">
+              <h2 className="text-xl font-bold mb-5 flex items-center gap-2 text-text-primary">
+                <Trophy className="text-yellow-500" size={20} />
+                Key Milestones Timeline
+              </h2>
+              {keyTimelineEvents.length === 0 ? (
+                <div className="text-center py-8 text-text-muted text-sm">No milestones logged yet. Keep focusing!</div>
+              ) : (
+                <div className="max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
+                  <div className="relative pl-6 border-l border-purple-500/20 space-y-5 ml-2">
+                    {keyTimelineEvents.map((evt, idx) => (
+                      <div key={idx} className="relative group pb-4 border-b border-border/40 last:border-b-0 last:pb-0">
+                        <div className="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-slate-950 border-2 border-purple-500 flex items-center justify-center group-hover:scale-125 transition-transform">
+                          <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                        </div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-[11px] font-bold text-purple-400 uppercase tracking-widest">{evt.type}</span>
+                          <span className="text-xs text-text-muted flex items-center gap-1">
+                            <Calendar size={10} />
+                            {evt.date}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-xl">{evt.icon}</span>
+                          <div>
+                            <h4 className="text-sm font-semibold text-text-primary">{evt.title}</h4>
+                            <p className="text-xs text-text-muted">{evt.desc}</p>
+                          </div>
                         </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Important Milestones */}
+            <div className="glass-card p-5 sm:p-6">
+              <h2 className="text-xl font-bold mb-5 flex items-center gap-2 text-text-primary">
+                <Sparkles className="text-pink-400" size={20} />
+                Important Milestones
+              </h2>
+              <div className="space-y-3.5 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
+                {MILESTONES.map((mile) => {
+                  const statsObj = {
+                    totalFocusSessions,
+                    totalFocusMinutes,
+                    completedTasks,
+                    totalExpensesCount,
+                    totalSavings,
+                    longestStreak: Math.max(profile.streak || 0, 1),
+                    daysActive,
+                    totalXP: profile.xp,
+                  };
+                  const curVal = mile.currentValue(statsObj);
+                  const isReached = curVal >= mile.targetValue;
+                  const progressPct = Math.min(100, Math.floor((curVal / mile.targetValue) * 100));
+
+                  return (
+                    <div key={mile.id} className="p-3 bg-background-card rounded-xl border border-border flex items-center justify-between gap-3 hover:bg-background-card-hover transition-all">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-slate-900 border border-border flex items-center justify-center text-lg shrink-0">
+                          {mile.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-bold text-text-primary truncate">{mile.title}</h4>
+                          <p className="text-[10px] text-text-muted mt-0.5 line-clamp-2">{mile.description}</p>
+                          <div className="w-28 bg-slate-950 h-1 rounded-full mt-2 overflow-hidden">
+                            <div className="bg-pink-500 h-full" style={{ width: `${progressPct}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${isReached ? 'bg-green-500/10 text-green-400 border border-green-500/30' : 'bg-slate-800 text-text-muted'}`}>
+                        {isReached ? 'Reached' : `${progressPct}%`}
+                      </span>
                     </div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${isReached ? 'bg-green-500/10 text-green-400 border border-green-500/30' : 'bg-slate-800 text-text-muted'}`}>
-                      {isReached ? 'Reached' : `${progressPct}%`}
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── TAB 2: BADGES ─── */}
+      {activeTab === 'badges' && (
+        <section role="tabpanel" aria-label="Badges" className="glass-card p-5 sm:p-6 animate-fadeIn space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-text-primary flex items-center gap-2.5">
+                <Award className="text-purple-400" size={24} />
+                Badge Collection
+              </h2>
+              <p className="text-xs text-text-muted mt-1">Tap or hover any badge to inspect unlock details.</p>
+            </div>
+            <div className="px-4 py-2 bg-purple-500/10 border border-purple-500/30 rounded-xl text-xs font-semibold text-purple-400 w-fit">
+              Completion: {Math.floor((unlockedBadgeCount / badgeCollection.length) * 100)}%
+            </div>
+          </div>
+
+          {/* Selected badge detail drawer (touch & click friendly) */}
+          {selectedBadge && (
+            <div className="p-4 rounded-xl bg-slate-950/60 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center text-2xl shrink-0"
+                  style={{
+                    background: selectedBadge.isUnlocked ? `linear-gradient(135deg, ${selectedBadge.color || '#a855f7'}, #101020)` : 'rgba(255,255,255,0.04)',
+                    border: selectedBadge.isUnlocked ? `1px solid ${selectedBadge.color || '#a855f7'}` : '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  {selectedBadge.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="text-sm font-bold text-text-primary">{selectedBadge.name}</h4>
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300">
+                      {selectedBadge.category}
                     </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* SECTION 9: Statistics Overview */}
-          <div className="glass-card p-5 sm:p-6">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-              <Activity className="text-cyan-400" size={20} />
-              Statistics Overview
-            </h2>
-            <div className="space-y-3.5 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Total XP Accumulated</span>
-                <span className="text-xs font-bold text-text-primary">{profile.xp} XP</span>
+                  <p className="text-xs text-text-secondary mt-0.5">{selectedBadge.desc}</p>
+                  <p className="text-[11px] mt-1">
+                    {selectedBadge.isUnlocked ? (
+                      <span className="text-green-400 font-medium">
+                        Unlocked: {selectedBadge.unlockedAt ? format(new Date(selectedBadge.unlockedAt), 'MMM d, h:mm a') : 'Legacy'}
+                      </span>
+                    ) : (
+                      <span className="text-text-muted">Locked — Requirement: {selectedBadge.desc}</span>
+                    )}
+                  </p>
+                </div>
               </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Badges Unlocked</span>
-                <span className="text-xs font-bold text-text-primary">{badgeCollection.filter(b => b.isUnlocked).length} / {badgeCollection.length}</span>
-              </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Achievements Completed</span>
-                <span className="text-xs font-bold text-text-primary">{achievements.filter(a => a.isUnlocked).length} / {achievements.length}</span>
-              </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Total Focus Time</span>
-                <span className="text-xs font-bold text-text-primary">{totalFocusHours} Hours</span>
-              </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Completed Tasks</span>
-                <span className="text-xs font-bold text-text-primary">{completedTasks}</span>
-              </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Expenses Logged</span>
-                <span className="text-xs font-bold text-text-primary">{totalExpensesCount}</span>
-              </div>
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-xs text-text-muted">Current / Longest Streak</span>
-                <span className="text-xs font-bold text-text-primary">{profile.streak} / {Math.max(profile.streak, 1)} Days</span>
-              </div>
-              <div className="flex justify-between items-center py-2">
-                <span className="text-xs text-text-muted">Active Member</span>
-                <span className="text-xs font-bold text-text-primary">{daysActive} Days</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 5: Badge Collection */}
-      <section className="glass-card p-5 sm:p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-text-primary flex items-center gap-2.5">
-              <Award className="text-purple-400" size={24} />
-              Badge Collection
-            </h2>
-            <p className="text-xs text-text-muted mt-1">Unlock badges by using focus, tracking expenses, and finishing tasks.</p>
-          </div>
-          <div className="px-4 py-2 bg-purple-500/10 border border-purple-500/30 rounded-xl text-xs font-semibold text-purple-400">
-            Completion: {Math.floor((badgeCollection.filter(b => b.isUnlocked).length / badgeCollection.length) * 100)}%
-          </div>
-        </div>
-
-        {/* Badge Grid grouped by Categories */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
-          {badgeCollection.map((badge) => (
-            <div
-              key={badge.id}
-              className={`p-4 rounded-2xl border text-center flex flex-col items-center justify-center transition-all duration-300 relative group ${badge.isUnlocked ? 'bg-background-card border-border hover:border-purple-500/40 hover:-translate-y-1' : 'bg-slate-900/40 border-border opacity-55'}`}
-            >
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center text-3xl mb-3 relative shadow-inner"
-                style={{
-                  background: badge.isUnlocked ? `linear-gradient(135deg, ${badge.color || '#a855f7'}, #101020)` : 'rgba(255,255,255,0.03)',
-                  border: badge.isUnlocked ? `1px solid ${badge.color || '#a855f7'}` : '1px solid rgba(255,255,255,0.05)'
-                }}
+              <button
+                type="button"
+                onClick={() => setSelectedBadgeId(null)}
+                className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-text-muted hover:text-text-primary self-end sm:self-center shrink-0"
               >
-                {badge.icon}
-                {!badge.isUnlocked && <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center text-sm">🔒</div>}
-              </div>
-              <h4 className="text-xs font-bold text-text-primary mb-1">{badge.name}</h4>
-              <p className="text-[10px] text-text-muted leading-tight line-clamp-2">{badge.desc}</p>
+                Close
+              </button>
+            </div>
+          )}
 
-              {/* Tooltip detail */}
-              <div className="absolute z-10 bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-3 bg-slate-950 border border-border rounded-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all pointer-events-none text-left shadow-2xl">
-                <div className="text-xs font-bold text-text-primary mb-1">{badge.name}</div>
-                <div className="text-[10px] text-text-muted mb-2">{badge.desc}</div>
-                <div className="text-[10px] border-t border-border pt-1.5 flex flex-col gap-1">
-                  <span className="text-purple-400 font-semibold uppercase tracking-wider text-[9px]">{badge.category}</span>
-                  {badge.isUnlocked ? (
-                    <span className="text-green-400">Unlocked: {badge.unlockedAt ? format(new Date(badge.unlockedAt), 'MMM d, h:mm a') : 'Legacy'}</span>
-                  ) : (
-                    <span className="text-text-muted">Requirements: {badge.desc}</span>
+          {/* Badge Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+            {badgeCollection.map((badge) => {
+              const isSelected = selectedBadgeId === badge.id;
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  onClick={() => setSelectedBadgeId(isSelected ? null : badge.id)}
+                  aria-pressed={isSelected}
+                  className={`p-4 rounded-2xl border text-center flex flex-col items-center justify-center transition-all duration-300 relative group ${
+                    badge.isUnlocked
+                      ? `bg-background-card hover:border-purple-500/40 hover:-translate-y-1 ${isSelected ? 'border-purple-500/60 ring-1 ring-purple-500/40' : 'border-border'}`
+                      : `bg-slate-900/40 opacity-60 hover:opacity-85 ${isSelected ? 'border-purple-500/50 opacity-90' : 'border-border'}`
+                  }`}
+                >
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center text-3xl mb-3 relative shadow-inner"
+                    style={{
+                      background: badge.isUnlocked ? `linear-gradient(135deg, ${badge.color || '#a855f7'}, #101020)` : 'rgba(255,255,255,0.03)',
+                      border: badge.isUnlocked ? `1px solid ${badge.color || '#a855f7'}` : '1px solid rgba(255,255,255,0.05)'
+                    }}
+                  >
+                    {badge.icon}
+                    {!badge.isUnlocked && <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center text-sm">🔒</div>}
+                  </div>
+                  <h4 className="text-xs font-bold text-text-primary mb-1">{badge.name}</h4>
+                  <p className="text-[10px] text-text-muted leading-tight line-clamp-2">{badge.desc}</p>
+
+                  {/* Hover Tooltip (desktop) */}
+                  <div className="hidden md:block absolute z-10 bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-3 bg-slate-950 border border-border rounded-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all pointer-events-none text-left shadow-2xl">
+                    <div className="text-xs font-bold text-text-primary mb-1">{badge.name}</div>
+                    <div className="text-[10px] text-text-muted mb-2">{badge.desc}</div>
+                    <div className="text-[10px] border-t border-border pt-1.5 flex flex-col gap-1">
+                      <span className="text-purple-400 font-semibold uppercase tracking-wider text-[9px]">{badge.category}</span>
+                      {badge.isUnlocked ? (
+                        <span className="text-green-400">Unlocked: {badge.unlockedAt ? format(new Date(badge.unlockedAt), 'MMM d, h:mm a') : 'Legacy'}</span>
+                      ) : (
+                        <span className="text-text-muted">Requirements: {badge.desc}</span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ─── TAB 3: ACHIEVEMENTS ─── */}
+      {activeTab === 'achievements' && (
+        <section role="tabpanel" aria-label="Achievements" className="glass-card p-5 sm:p-6 animate-fadeIn">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
+            <Trophy className="text-yellow-400" size={24} />
+            Long-Term Achievements
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {achievements.map((ach) => (
+              <div key={ach.id} className="p-5 bg-background-card rounded-2xl border border-border flex flex-col justify-between gap-4 relative overflow-hidden group hover:border-yellow-500/30 transition-all duration-300">
+                {ach.isUnlocked && (
+                  <div className="absolute top-0 right-0 bg-yellow-500 text-black text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-bl-lg">
+                    Unlocked
+                  </div>
+                )}
+                <div className="flex gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-slate-900 border border-border flex items-center justify-center text-2xl flex-shrink-0">
+                    {ach.icon}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-text-primary">{ach.title}</h3>
+                    <p className="text-xs text-text-muted mt-1">{ach.description}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 mt-2">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-text-muted">Progress</span>
+                    <span className="font-semibold text-text-secondary">{ach.currentVal} / {ach.targetValue}</span>
+                  </div>
+                  <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden p-0.5">
+                    <div className="bg-yellow-500 h-full rounded-full transition-all duration-500" style={{ width: `${ach.progressPercent}%` }} />
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center pt-2 border-t border-border text-xs text-text-muted">
+                  <span>Reward: <strong className="text-yellow-500">+{ach.xpReward} XP</strong></span>
+                  {ach.isUnlocked && ach.unlockedAt && (
+                    <span className="text-[10px] text-text-muted">{format(new Date(ach.unlockedAt), 'MMM d, yyyy')}</span>
                   )}
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* SECTION 6: Achievements */}
-      <section className="glass-card p-5 sm:p-6">
-        <h2 className="text-2xl font-bold mb-6 flex items-center gap-2.5">
-          <Trophy className="text-yellow-400" size={24} />
-          Long-Term Achievements
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {achievements.map((ach) => (
-            <div key={ach.id} className="p-5 bg-background-card rounded-2xl border border-border flex flex-col justify-between gap-4 relative overflow-hidden group hover:border-yellow-500/30 transition-all duration-300">
-              {ach.isUnlocked && (
-                <div className="absolute top-0 right-0 bg-yellow-500 text-black text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-bl-lg">
-                  Unlocked
+      {/* ─── TAB 4: HISTORY & LOGS ─── */}
+      {activeTab === 'history' && (
+        <div role="tabpanel" aria-label="History & Logs" className="space-y-6 animate-fadeIn">
+          {/* Search & Filters Bar (placed directly above the activity log it filters) */}
+          <section className="glass-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="relative w-full md:w-80">
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+              <input
+                type="text"
+                placeholder="Search activity log..."
+                className="input-glass w-full pl-10 pr-4 py-2"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              <div className="flex items-center gap-1.5 text-xs text-text-muted mr-1">
+                <Filter size={14} /> Filters:
+              </div>
+              <select
+                className="input-glass px-3 py-1.5 text-xs text-text-secondary"
+                style={{ colorScheme: 'dark' }}
+                value={categoryFilter}
+                onChange={(e: any) => setCategoryFilter(e.target.value)}
+              >
+                <option value="all">All Categories</option>
+                <option value="focus">Focus</option>
+                <option value="finance">Finance</option>
+                <option value="tasks">Tasks</option>
+                <option value="xp">XP Logs</option>
+                <option value="achievements">Achievements</option>
+                <option value="reports">Reports</option>
+              </select>
+              <select
+                className="input-glass px-3 py-1.5 text-xs text-text-secondary"
+                style={{ colorScheme: 'dark' }}
+                value={timeFilter}
+                onChange={(e: any) => setTimeFilter(e.target.value)}
+              >
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="year">This Year</option>
+              </select>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Unified Log Panel with Sub-Switcher */}
+            <div className="lg:col-span-2 glass-card p-5 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="text-xl font-bold flex items-center gap-2 text-text-primary">
+                  <Activity className="text-cyan-400" size={20} />
+                  Activity & History
+                </h2>
+
+                <div
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-border bg-white/[0.02] w-fit"
+                  role="tablist"
+                  aria-label="Log views"
+                >
+                  {[
+                    { id: 'all' as const, label: 'All Activity' },
+                    { id: 'xp' as const, label: 'XP Log' },
+                    { id: 'levels' as const, label: 'Level History' },
+                  ].map((lt) => (
+                    <button
+                      key={lt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeLogTab === lt.id}
+                      onClick={() => setActiveLogTab(lt.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        activeLogTab === lt.id
+                          ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/35'
+                          : 'text-text-muted hover:text-text-primary border border-transparent'
+                      }`}
+                    >
+                      {lt.label}
+                    </button>
+                  ))}
                 </div>
+              </div>
+
+              {activeLogTab === 'all' && (
+                filteredEvents.length === 0 ? (
+                  <div className="text-center py-8 text-text-muted text-sm">No activity events found matching criteria.</div>
+                ) : (
+                  <div className="space-y-3 max-h-[460px] overflow-y-auto custom-scrollbar pr-2">
+                    {filteredEvents.slice(0, 30).map((e) => (
+                      <div key={e.id} className="p-3 bg-background-card rounded-xl border border-border flex gap-3 hover:bg-background-card-hover transition-all text-xs">
+                        <div className="text-lg">
+                          {e.category === 'focus' ? '🧠' : e.category === 'finance' ? '💰' : e.category === 'tasks' ? '✅' : '⚡'}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex justify-between items-start mb-0.5">
+                            <span className="font-semibold uppercase text-[10px] tracking-wider text-purple-400">{e.category}</span>
+                            <span className="text-[9px] text-text-muted">{format(new Date(e.timestamp), 'h:mm a')}</span>
+                          </div>
+                          <p className="text-xs text-text-secondary">{e.metadata.description || e.type.replace(/_/g, ' ')}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
               )}
-              <div className="flex gap-4">
-                <div className="w-12 h-12 rounded-xl bg-slate-900 border border-border flex items-center justify-center text-2xl flex-shrink-0">
-                  {ach.icon}
+
+              {activeLogTab === 'xp' && (
+                xpEvents.length === 0 ? (
+                  <div className="text-center py-8 text-text-muted text-sm">No XP earned logs yet.</div>
+                ) : (
+                  <div className="space-y-3 max-h-[460px] overflow-y-auto custom-scrollbar pr-2">
+                    {xpEvents.slice(0, 15).map((e) => (
+                      <div key={e.id} className="p-3 bg-background-card rounded-xl border border-border flex items-center justify-between text-xs hover:bg-background-card-hover transition-all">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-semibold text-text-primary">
+                            {e.metadata?.description || XP_EVENT_MAP[e.type] || e.type.replace(/_/g, ' ')}
+                          </span>
+                          <span className="text-[10px] text-text-muted">
+                            {format(new Date(e.timestamp), 'MMM d, h:mm a')}
+                          </span>
+                        </div>
+                        <span className="font-extrabold text-purple-400">
+                          +{e.metadata?.xp_earned || e.metadata?.xpEarned || e.metadata?.amount || 10} XP
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )
+              )}
+
+              {activeLogTab === 'levels' && (
+                levelHistory.length === 0 ? (
+                  <div className="text-center py-8 text-text-muted text-sm">Unlock Level up events to populate!</div>
+                ) : (
+                  <div className="space-y-3 max-h-[460px] overflow-y-auto custom-scrollbar pr-2">
+                    {levelHistory.map((e, idx) => (
+                      <div key={e.id || idx} className="p-3 bg-slate-900/40 rounded-xl border border-border relative overflow-hidden">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-xs font-bold text-yellow-500 uppercase">Level {e.metadata.level || 2}</span>
+                          <span className="text-[9px] text-text-muted">{format(new Date(e.timestamp), 'MMM d, yyyy')}</span>
+                        </div>
+                        <p className="text-xs text-text-secondary">Reached Level {e.metadata.level || 2}</p>
+                        <p className="text-[10px] text-text-muted mt-1">Crossed {(e.metadata.level || 2) * 100 - 100} XP milestones.</p>
+                      </div>
+                    ))}
+                  </div>
+                )
+              )}
+            </div>
+
+            {/* Statistics Overview */}
+            <div className="glass-card p-5 sm:p-6">
+              <h2 className="text-xl font-bold mb-5 flex items-center gap-2 text-text-primary">
+                <Star className="text-yellow-500" size={20} />
+                Statistics Overview
+              </h2>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Total XP Accumulated</span>
+                  <span className="text-xs font-bold text-text-primary">{profile.xp} XP</span>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-text-primary">{ach.title}</h3>
-                  <p className="text-xs text-text-muted mt-1">{ach.description}</p>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Badges Unlocked</span>
+                  <span className="text-xs font-bold text-text-primary">{unlockedBadgeCount} / {badgeCollection.length}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Achievements Completed</span>
+                  <span className="text-xs font-bold text-text-primary">{unlockedAchievementCount} / {achievements.length}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Total Focus Time</span>
+                  <span className="text-xs font-bold text-text-primary">{totalFocusHours} Hours</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Completed Tasks</span>
+                  <span className="text-xs font-bold text-text-primary">{completedTasks}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Expenses Logged</span>
+                  <span className="text-xs font-bold text-text-primary">{totalExpensesCount}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-xs text-text-muted">Current / Longest Streak</span>
+                  <span className="text-xs font-bold text-text-primary">{profile.streak} / {Math.max(profile.streak, 1)} Days</span>
+                </div>
+                <div className="flex justify-between items-center py-2">
+                  <span className="text-xs text-text-muted">Active Member</span>
+                  <span className="text-xs font-bold text-text-primary">{daysActive} Days</span>
                 </div>
               </div>
-
-              <div className="space-y-2 mt-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-text-muted">Progress</span>
-                  <span className="font-semibold text-text-secondary">{ach.currentVal} / {ach.targetValue}</span>
-                </div>
-                <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden p-0.5">
-                  <div className="bg-yellow-500 h-full rounded-full transition-all duration-500" style={{ width: `${ach.progressPercent}%` }} />
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center pt-2 border-t border-border text-xs text-text-muted">
-                <span>Reward: <strong className="text-yellow-500">+{ach.xpReward} XP</strong></span>
-                {ach.isUnlocked && ach.unlockedAt && (
-                  <span className="text-[10px] text-text-muted">{format(new Date(ach.unlockedAt), 'MMM d, yyyy')}</span>
-                )}
-              </div>
             </div>
-          ))}
+          </div>
         </div>
-      </section>
-
-      {/* GRID FOR XP HISTORY & LEVEL HISTORY & ACTIVITY TIMELINE */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-        {/* SECTION 3: XP History */}
-        <div className="glass-card p-5 sm:p-6">
-          <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-            <Zap className="text-purple-400" size={20} />
-            XP Log History
-          </h2>
-          {xpEvents.length === 0 ? (
-            <div className="text-center py-8 text-text-muted text-sm">No XP earned logs yet.</div>
-          ) : (
-            <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              {xpEvents.slice(0, 15).map((e) => (
-                <div key={e.id} className="p-3 bg-background-card rounded-xl border border-border flex items-center justify-between text-xs hover:bg-background-card-hover transition-all">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-semibold text-text-primary">
-                      {e.metadata?.description || XP_EVENT_MAP[e.type] || e.type.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-[10px] text-text-muted">
-                      {format(new Date(e.timestamp), 'MMM d, h:mm a')}
-                    </span>
-                  </div>
-                  <span className="font-extrabold text-purple-400">
-                    +{e.metadata?.xp_earned || e.metadata?.xpEarned || e.metadata?.amount || 10} XP
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* SECTION 4: Level History */}
-        <div className="glass-card p-5 sm:p-6">
-          <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-            <Star className="text-yellow-500" size={20} />
-            Level History
-          </h2>
-          {levelHistory.length === 0 ? (
-            <div className="text-center py-8 text-text-muted text-sm">Unlock Level up events to populate!</div>
-          ) : (
-            <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              {levelHistory.map((e, idx) => (
-                <div key={e.id || idx} className="p-3 bg-slate-900/40 rounded-xl border border-border relative overflow-hidden">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-bold text-yellow-500 uppercase">Level {e.metadata.level || 2}</span>
-                    <span className="text-[9px] text-text-muted">{format(new Date(e.timestamp), 'MMM d, yyyy')}</span>
-                  </div>
-                  <p className="text-xs text-text-secondary">Reached Level {e.metadata.level || 2}</p>
-                  <p className="text-[10px] text-text-muted mt-1">Crossed {(e.metadata.level || 2) * 100 - 100} XP milestones.</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* SECTION 7: Activity Timeline */}
-        <div className="glass-card p-5 sm:p-6">
-          <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-text-primary">
-            <Activity className="text-cyan-400" size={20} />
-            Complete Activity Log
-          </h2>
-          {filteredEvents.length === 0 ? (
-            <div className="text-center py-8 text-text-muted text-sm">No activity events found matching criteria.</div>
-          ) : (
-            <div className="space-y-3.5 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              {filteredEvents.slice(0, 30).map((e) => (
-                <div key={e.id} className="p-3 bg-background-card rounded-xl border border-border flex gap-3 hover:bg-background-card-hover transition-all text-xs">
-                  <div className="text-lg">
-                    {e.category === 'focus' ? '🧠' : e.category === 'finance' ? '💰' : e.category === 'tasks' ? '✅' : '⚡'}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex justify-between items-start mb-0.5">
-                      <span className="font-semibold text-text-primary uppercase text-[10px] tracking-wider text-purple-400">{e.category}</span>
-                      <span className="text-[9px] text-text-muted">{format(new Date(e.timestamp), 'h:mm a')}</span>
-                    </div>
-                    <p className="text-xs text-text-secondary">{e.metadata.description || e.type.replace(/_/g, ' ')}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
