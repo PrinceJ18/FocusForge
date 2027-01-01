@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { supabase } from '../lib/supabase';
 import { AppState } from './slices/types';
-import { formatLocalDate } from '../lib/dateUtils';
+import { formatISTDate, getISTToday } from '../lib/dateUtils';
 import { processAutoAddRecurringExpenses } from '../lib/recurringUtils';
 
 import { createAuthSlice, defaultProfile } from './slices/authSlice';
@@ -56,14 +56,14 @@ export const useStore = create<AppState>()(
 // Supabase data operations (kept mostly identical to avoid breaking components)
 export const loadUserData = async (userId: string) => {
   const store = useStore.getState();
-  const todayLocal = formatLocalDate(new Date());
+  const todayLocal = getISTToday();
 
   // Phase 5.5: Deterministic 90-day cutoff for bounded initial hydration.
   // Computed once per loadUserData() call for consistency.
-  // Uses yyyy-MM-dd format for DATE columns, ISO string for TIMESTAMPTZ.
+  // Uses yyyy-MM-dd format (IST) for DATE columns, ISO string for TIMESTAMPTZ.
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - 90);
-  const cutoffDateStr = formatLocalDate(cutoffDate); // yyyy-MM-dd for DATE columns
+  const cutoffDateStr = formatISTDate(cutoffDate); // yyyy-MM-dd (IST) for DATE columns
   const cutoffTimestamp = cutoffDate.toISOString();   // ISO 8601 for TIMESTAMPTZ columns
 
   const [

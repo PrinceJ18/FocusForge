@@ -11,6 +11,7 @@ import { format, parseISO, isWithinInterval, subDays, startOfWeek, startOfMonth,
 import { getLevelInfo } from '../lib/levels';
 import { ACHIEVEMENTS, MILESTONES } from '../lib/events';
 import { ALL_BADGES, getEarnedBadgeIds } from '../lib/statsUtils';
+import { getISTToday } from '../lib/dateUtils';
 import {
   calculateTodaySessions,
   calculateTodayFocus,
@@ -66,11 +67,11 @@ export default function Achievements() {
   const [timeFilter, setTimeFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
 
   // ═══ Daily Challenge state & logic ═══
-  const today = new Date().toISOString().split('T')[0];
+  const today = getISTToday();
   const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
 
   useEffect(() => {
-    const currentDay = new Date().toISOString().split('T')[0];
+    const currentDay = getISTToday();
     const savedClaims = profile?.daily_challenge_claims;
     if (savedClaims?.date === currentDay) {
       setClaimedChallenges(savedClaims.claimed || []);

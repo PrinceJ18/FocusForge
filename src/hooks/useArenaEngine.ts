@@ -6,6 +6,7 @@ import { activityService } from '../services/activityService';
 import { championService } from '../services/championService';
 import { calculateProductivityScore } from '../lib/scoreUtils';
 import { isSameWeek, isSameMonth, parseISO, startOfWeek, startOfMonth, format, isSameDay } from 'date-fns';
+import { getISTToday } from '../lib/dateUtils';
 
 /**
  * Background engine that syncs the current user's productivity data
@@ -72,7 +73,7 @@ export function useArenaEngine() {
       prevStreak.current = profile.streak;
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getISTToday();
     const todayChallenge = events.some(e => e.type === 'challenge_completed' && e.timestamp.startsWith(todayStr));
     if (todayChallenge) {
       activityService.logActivity(activeArenaId, user.id, 'daily_challenge_completed', 'Completed the Daily Challenge!', null, { dedupe_key: `challenge_${todayStr}` }).catch(console.error);
@@ -83,7 +84,7 @@ export function useArenaEngine() {
   useEffect(() => {
     if (!user?.id || !activeArenaId) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getISTToday();
     const today = new Date();
 
     // Detect new focus sessions completed today

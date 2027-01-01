@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 import { computeStreak } from '../lib/statsUtils';
 import { logEvent, checkUnlocksAndMilestones } from '../lib/events';
-import { formatLocalDate } from '../lib/dateUtils';
+import { formatISTDate, getISTToday } from '../lib/dateUtils';
 
 /**
  * Global timer engine — mount ONCE in App.tsx.
@@ -128,15 +128,17 @@ async function handleTimerComplete(deadline: number) {
     // Calculate XP based on completed minutes
     const xpEarned = mins >= 60 ? 30 : mins >= 45 ? 20 : mins >= 25 ? 10 : 5;
 
-    // Get timezone-safe local date YYYY-MM-DD
-    const today = formatLocalDate(new Date());
+    // Attribute completed session to the timer deadline date in IST (not completion time),
+    // and pass IST today for server streak evaluation.
+    const sessionDate = formatISTDate(new Date(deadline));
+    const today = getISTToday();
 
     if (user) {
       // Authenticated user pipeline: run atomic database upsert/event/XP logging
       const referenceId = `focus_${deadline}`;
       try {
         const { data, error } = await supabase.rpc('log_focus_session', {
-          p_session_date: today,
+          p_session_date: sessionDate,
           p_minutes: mins,
           p_reference_id: referenceId,
           p_today: today
@@ -259,7 +261,7 @@ async function handleTimerComplete(deadline: number) {
       }
 
       // Record focus session locally
-      const existing = focusSessions.find((s) => s.session_date === today);
+      const existing = focusSessions.find((s) => s.session_date === sessionDate);
       if (existing) {
         const updatedMinutes = existing.minutes + mins;
         const updatedCount = existing.sessions_count + 1;
@@ -270,7 +272,7 @@ async function handleTimerComplete(deadline: number) {
       } else {
         const newSession = {
           id: crypto.randomUUID(),
-          session_date: today,
+          session_date: sessionDate,
           minutes: mins,
           sessions_count: 1,
         };
@@ -280,7 +282,7 @@ async function handleTimerComplete(deadline: number) {
       // Update streak
       const newStreak = computeStreak(profile.last_active_date, profile.streak);
       state.updateProfile({
-        last_active_date: today,
+        last_active_date: sessionDate,
         streak: newStreak,
       });
 
