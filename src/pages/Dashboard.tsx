@@ -282,8 +282,14 @@ export default function Dashboard() {
 
   // Quick Timer controllers
   const handleStartTimer = useCallback((mins: number) => {
+    const durationSeconds = mins * 60;
+    const deadline = Date.now() + durationSeconds * 1000;
     setTimerMode('focus');
-    setTimerSeconds(mins * 60);
+    useStore.setState({
+      timerDeadline: deadline,
+      timerRunDurationSeconds: durationSeconds,
+    });
+    setTimerSeconds(durationSeconds);
     setTimerRunning(true);
     setPage('productivity');
   }, [setTimerMode, setTimerSeconds, setTimerRunning, setPage]);

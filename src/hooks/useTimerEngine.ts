@@ -166,12 +166,19 @@ async function handleTimerComplete(deadline: number) {
         });
 
         // 2. Sync profile XP, streak, and last_active_date atomically using authoritative database values
+        // Accept both `streak` (current/20261112000000) and `current_streak` (legacy) return columns.
         const oldXP = profile.xp;
         const newXP = returned.total_xp;
-        state.updateProfile({ 
+        const nextStreak =
+          typeof returned.streak === 'number'
+            ? returned.streak
+            : typeof returned.current_streak === 'number'
+              ? returned.current_streak
+              : state.profile.streak;
+        state.updateProfile({
           xp: newXP,
-          streak: returned.current_streak,
-          last_active_date: returned.last_active_date,
+          streak: nextStreak,
+          last_active_date: returned.last_active_date ?? state.profile.last_active_date,
         });
 
         // 3. Trigger local notifications using returned xp_earned

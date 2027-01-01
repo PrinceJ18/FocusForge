@@ -162,13 +162,23 @@ export const loadUserData = async (userId: string) => {
     console.warn('[loadUserData] Goal milestones load failed:', userMilestonesRes.error.message);
   }
 
-  // Determine current streak securely from server, fallback to profile if needed
+  // Determine current streak and last_active_date securely from server RPC,
+  // accepting both `streak` (current/20261112000000) and `current_streak` (legacy).
+  // Authoritative RPC values override the parallel `profiles` SELECT to prevent stale races.
   let verifiedStreak = profileRes.data?.streak || 0;
+  let verifiedLastActiveDate = profileRes.data?.last_active_date || '';
   if (streakRes.data !== null && streakRes.data !== undefined) {
-    // Handling array returns or single integer from RPC
+    // Handling array returns or single object/integer from RPC
     const streakData = Array.isArray(streakRes.data) ? streakRes.data[0] : streakRes.data;
-    if (typeof streakData === 'object' && streakData !== null && 'current_streak' in streakData) {
-      verifiedStreak = streakData.current_streak;
+    if (typeof streakData === 'object' && streakData !== null) {
+      if (typeof streakData.streak === 'number') {
+        verifiedStreak = streakData.streak;
+      } else if (typeof streakData.current_streak === 'number') {
+        verifiedStreak = streakData.current_streak;
+      }
+      if (typeof streakData.last_active_date === 'string' && streakData.last_active_date.length > 0) {
+        verifiedLastActiveDate = streakData.last_active_date;
+      }
     } else if (typeof streakData === 'number') {
       verifiedStreak = streakData;
     }
@@ -179,13 +189,14 @@ export const loadUserData = async (userId: string) => {
   if (profileRes.data) {
     const updatedProfile = {
       ...profileRes.data,
-      streak: verifiedStreak, // Use verified streak
+      streak: verifiedStreak,
+      last_active_date: verifiedLastActiveDate,
     };
 
     store.updateProfile({
       xp: updatedProfile.xp || 0,
       streak: updatedProfile.streak,
-      last_active_date: updatedProfile.last_active_date || '',
+      last_active_date: updatedProfile.last_active_date,
       badges: updatedProfile.badges || [],
       display_name: updatedProfile.display_name || '',
       avatar_url: updatedProfile.avatar_url || '',
