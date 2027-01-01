@@ -61,6 +61,15 @@ import {
   AnalyticsTimeline,
 } from '../components/analytics/AnalyticsCoachInsights';
 
+type AnalyticsTab = 'overview' | 'focus' | 'finance' | 'coach';
+
+const ANALYTICS_TABS: { id: AnalyticsTab; label: string; icon: React.ElementType }[] = [
+  { id: 'overview', label: 'Overview', icon: Sparkles },
+  { id: 'focus', label: 'Focus & Habits', icon: Brain },
+  { id: 'finance', label: 'Finance & Forecast', icon: DollarSign },
+  { id: 'coach', label: 'Coach & Log', icon: Activity },
+];
+
 export default function Analytics() {
   const expenses = useStore(s => s.expenses);
   const focusSessions = useStore(s => s.focusSessions);
@@ -71,6 +80,7 @@ export default function Analytics() {
   const events = useStore(s => s.events);
   const setPage = useStore(s => s.setPage);
   const [period, setPeriod] = useState<AnalyticsPeriod>('30d');
+  const [activeTab, setActiveTab] = useState<AnalyticsTab>('overview');
   const coach = useCoach();
   const user = useStore(s => s.user);
 
@@ -455,631 +465,659 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* ═══ SECTION 1: INTELLIGENT INSIGHTS SUMMARY (Phase 3.10C) ═══ */}
-      <AnalyticsIntelligentSummary coach={coach} />
-
-      {/* ═══ 3. SMART INSIGHTS & RECOMMENDATIONS ═══ */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="section-header mb-0">
-            <div
-              className="section-header-icon"
-              style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)' }}
+      {/* ═══ 4-TAB ANALYTICS WORKSPACE ═══ */}
+      <div
+        className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-border bg-white/[0.02] w-fit max-w-full"
+        role="tablist"
+        aria-label="Analytics sections"
+      >
+        {ANALYTICS_TABS.map((tab) => {
+          const TabIcon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35 shadow-sm'
+                  : 'text-text-muted hover:text-text-primary hover:bg-white/[0.04] border border-transparent'
+              }`}
             >
-              <Sparkles size={16} className="text-text-primary" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-100">Intelligent Insights</h3>
-              <p className="text-[11px] text-text-muted">
-                Actionable trends and predictive patterns derived from your activity.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {insights.map((insight) => (
-            <InsightCard key={insight.id} insight={insight} />
-          ))}
-        </div>
+              <TabIcon size={14} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* ═══ 4. FOCUS ANALYTICS & DEEP WORK TREND ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Focus Area Chart (2 cols) */}
-        <div className="lg:col-span-2 glass-card p-5 space-y-4">
-          <div className="flex items-center justify-between">
+      {/* ─── TAB 1: OVERVIEW (Default) ─── */}
+      {activeTab === 'overview' && (
+        <div role="tabpanel" aria-label="Overview" className="space-y-6 animate-fadeIn">
+          {/* SECTION 1: INTELLIGENT INSIGHTS SUMMARY */}
+          <AnalyticsIntelligentSummary coach={coach} />
+
+          {/* FOCUS VS SPENDING CORRELATION */}
+          {data.scatterData.length > 3 ? (
+            <div className="glass-card p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="section-header mb-0">
+                  <div
+                    className="section-header-icon"
+                    style={{ background: 'rgba(168,85,247,0.15)' }}
+                  >
+                    <Activity size={16} style={{ color: '#a855f7' }} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-100">
+                      Focus vs Spending Correlation
+                    </h3>
+                    <p className="text-[11px] text-text-muted">
+                      Daily focus minutes plotted against spending.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-3 py-1 bg-purple-500/10 border border-purple-500/25 rounded-full text-xs font-semibold text-purple-400">
+                  Efficiency: {data.focusDollarRatio} min focus / $1 spent
+                </div>
+              </div>
+
+              <div className="h-56 w-full pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis
+                      dataKey="x"
+                      name="Focus (min)"
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }}
+                      label={{
+                        value: 'Focus Time (Minutes)',
+                        position: 'insideBottomRight',
+                        offset: -10,
+                        fill: 'rgba(255,255,255,0.3)',
+                        fontSize: 10,
+                      }}
+                    />
+                    <YAxis
+                      dataKey="y"
+                      name="Spending ($)"
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }}
+                      label={{
+                        value: 'Spending',
+                        angle: -90,
+                        position: 'insideLeft',
+                        fill: 'rgba(255,255,255,0.3)',
+                        fontSize: 10,
+                      }}
+                    />
+                    <ZAxis dataKey="z" range={[40, 80]} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Scatter data={data.scatterData} fill="#a855f7" fillOpacity={0.7} />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card p-6 text-center text-xs text-text-muted">
+              Log at least 4 days with focus and spending activity to view the Focus vs Spending correlation chart.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─── TAB 2: FOCUS & HABITS ─── */}
+      {activeTab === 'focus' && (
+        <div role="tabpanel" aria-label="Focus & Habits" className="space-y-6 animate-fadeIn">
+          {/* Focus Area Chart + Weekly Consistency */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Main Focus Area Chart (2 cols) */}
+            <div className="lg:col-span-2 glass-card p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="section-header mb-0">
+                  <div
+                    className="section-header-icon"
+                    style={{ background: 'rgba(168,85,247,0.15)' }}
+                  >
+                    <Brain size={16} style={{ color: '#a855f7' }} />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-100">Focus & Deep Work Velocity</h3>
+                </div>
+
+                {data.comparison.focusGrowthPct !== 0 && (
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
+                      data.comparison.focusGrowthPct > 0
+                        ? 'bg-emerald-500/10 text-emerald-400'
+                        : 'bg-amber-500/10 text-amber-400'
+                    }`}
+                  >
+                    {data.comparison.focusGrowthPct > 0 ? (
+                      <TrendingUp size={12} />
+                    ) : (
+                      <TrendingDown size={12} />
+                    )}
+                    {data.comparison.focusGrowthPct > 0 ? '+' : ''}
+                    {data.comparison.focusGrowthPct}% vs prior period
+                  </span>
+                )}
+              </div>
+
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data.dailyTimeline}>
+                    <defs>
+                      <linearGradient id="focusGradientAnalytics" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={Math.max(0, Math.floor(data.dailyTimeline.length / 7))}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
+                      axisLine={false}
+                      tickLine={false}
+                      unit="m"
+                    />
+                    <Tooltip
+                      content={<CustomTooltip />}
+                      cursor={{
+                        stroke: 'rgba(168,85,247,0.3)',
+                        strokeWidth: 1,
+                        strokeDasharray: '3 3',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="focus"
+                      name="Focus (min)"
+                      stroke="#a855f7"
+                      fill="url(#focusGradientAnalytics)"
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 4, stroke: '#a855f7', strokeWidth: 2, fill: '#100c1e' }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Quick Highlight Pills */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border">
+                <HighlightPill
+                  label="Best Day"
+                  value={data.bestFocusDay.dayName}
+                  sub={data.bestFocusDay.avgMinutes > 0 ? `Avg ${formatFocusTime(data.bestFocusDay.avgMinutes)}` : undefined}
+                  color="#a855f7"
+                />
+                <HighlightPill
+                  label="Prime Window"
+                  value={data.bestFocusHour.timeWindow.split(' ')[0]}
+                  sub={data.bestFocusHour.timeWindow.replace(/^[A-Za-z]+\s/, '')}
+                  color="#06b6d4"
+                />
+                <HighlightPill
+                  label="Avg Session"
+                  value={formatFocusTime(data.avgSessionLength)}
+                  sub="Per session block"
+                  color="#10b981"
+                />
+                <HighlightPill
+                  label="Longest Block"
+                  value={formatFocusTime(data.longestSessionMins)}
+                  sub="Deep work record"
+                  color="#f59e0b"
+                />
+              </div>
+
+              {/* AI Focus Chart Insight */}
+              <ChartInsightPanel
+                insightText={
+                  coach.behaviourTrends?.focus.summary ||
+                  (coach.habits
+                    ? `Your peak focus window is ${coach.habits.bestFocusHour.timeWindow} with ${coach.habits.bestWeekday.dayName} being your strongest day.`
+                    : '')
+                }
+                category="focus"
+                className="mt-2"
+              />
+            </div>
+
+            {/* Weekly Focus Distribution (1 col) */}
+            <div className="glass-card p-5 space-y-4 flex flex-col justify-between">
+              <div>
+                <div className="section-header">
+                  <div
+                    className="section-header-icon"
+                    style={{ background: 'rgba(6,182,212,0.15)' }}
+                  >
+                    <Calendar size={16} style={{ color: '#06b6d4' }} />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-100">Weekly Consistency</h3>
+                </div>
+
+                <div className="h-44 w-full mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.weeklyFocusBars} barSize={26}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                      <XAxis
+                        dataKey="week"
+                        tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.4)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.4)' }}
+                        axisLine={false}
+                        tickLine={false}
+                        unit="h"
+                      />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar
+                        dataKey="hours"
+                        name="Focus Hours"
+                        fill="url(#focusBarGradAnalytics)"
+                        radius={[6, 6, 0, 0]}
+                      />
+                      <defs>
+                        <linearGradient id="focusBarGradAnalytics" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#06b6d4" />
+                          <stop offset="100%" stopColor="#a855f7" />
+                        </linearGradient>
+                      </defs>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="p-3 bg-background-card rounded-xl border border-border text-xs text-text-secondary">
+                  <span className="font-semibold text-text-primary">Focus Target:</span> 10+ hours per week
+                  delivers maximum productivity compound momentum.
+                </div>
+
+                {/* AI Consistency Chart Insight */}
+                <ChartInsightPanel
+                  insightText={
+                    coach.habits
+                      ? `Peak consistency on ${coach.habits.bestWeekday.dayName}s (${coach.habits.bestWeekday.avgFocusMinutes}m avg).`
+                      : ''
+                  }
+                  category="consistency"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Priority Breakdown */}
+          <div className="glass-card p-5 space-y-4">
             <div className="section-header mb-0">
               <div
                 className="section-header-icon"
-                style={{ background: 'rgba(168,85,247,0.15)' }}
+                style={{ background: 'rgba(16,185,129,0.15)' }}
               >
-                <Brain size={16} style={{ color: '#a855f7' }} />
+                <Target size={16} style={{ color: '#10b981' }} />
               </div>
+              <h3 className="text-base font-bold text-slate-100">Task Priority Execution</h3>
+            </div>
+
+            <div className="space-y-3.5">
+              {/* High Priority */}
               <div>
-                <h3 className="text-base font-bold text-slate-100">Focus & Deep Work Velocity</h3>
-                <p className="text-[11px] text-text-muted">Daily minutes of dedicated attention.</p>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold text-red-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    High Priority
+                  </span>
+                  <span className="font-bold text-text-secondary">
+                    {data.priorityDistribution.high.completed} /{' '}
+                    {data.priorityDistribution.high.total} ({data.priorityDistribution.high.rate}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-red-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${data.priorityDistribution.high.rate}%` }}
+                  />
+                </div>
               </div>
-            </div>
 
-            {data.comparison.focusGrowthPct !== 0 && (
-              <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
-                  data.comparison.focusGrowthPct > 0
-                    ? 'bg-emerald-500/10 text-emerald-400'
-                    : 'bg-amber-500/10 text-amber-400'
-                }`}
-              >
-                {data.comparison.focusGrowthPct > 0 ? (
-                  <TrendingUp size={12} />
-                ) : (
-                  <TrendingDown size={12} />
-                )}
-                {data.comparison.focusGrowthPct > 0 ? '+' : ''}
-                {data.comparison.focusGrowthPct}% vs prior period
-              </span>
-            )}
-          </div>
-
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.dailyTimeline}>
-                <defs>
-                  <linearGradient id="focusGradientAnalytics" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={Math.max(0, Math.floor(data.dailyTimeline.length / 7))}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
-                  axisLine={false}
-                  tickLine={false}
-                  unit="m"
-                />
-                <Tooltip
-                  content={<CustomTooltip />}
-                  cursor={{
-                    stroke: 'rgba(168,85,247,0.3)',
-                    strokeWidth: 1,
-                    strokeDasharray: '3 3',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="focus"
-                  name="Focus (min)"
-                  stroke="#a855f7"
-                  fill="url(#focusGradientAnalytics)"
-                  strokeWidth={2.5}
-                  dot={false}
-                  activeDot={{ r: 4, stroke: '#a855f7', strokeWidth: 2, fill: '#100c1e' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Quick Highlight Pills */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border">
-            <HighlightPill
-              label="Best Day"
-              value={data.bestFocusDay.dayName}
-              sub={data.bestFocusDay.avgMinutes > 0 ? `Avg ${formatFocusTime(data.bestFocusDay.avgMinutes)}` : undefined}
-              color="#a855f7"
-            />
-            <HighlightPill
-              label="Prime Window"
-              value={data.bestFocusHour.timeWindow.split(' ')[0]}
-              sub={data.bestFocusHour.timeWindow.replace(/^[A-Za-z]+\s/, '')}
-              color="#06b6d4"
-            />
-            <HighlightPill
-              label="Avg Session"
-              value={formatFocusTime(data.avgSessionLength)}
-              sub="Per session block"
-              color="#10b981"
-            />
-            <HighlightPill
-              label="Longest Block"
-              value={formatFocusTime(data.longestSessionMins)}
-              sub="Deep work record"
-              color="#f59e0b"
-            />
-          </div>
-
-          {/* AI Focus Chart Insight */}
-          <ChartInsightPanel
-            insightText={
-              coach.behaviourTrends?.focus.summary ||
-              (coach.habits
-                ? `Your peak focus window is ${coach.habits.bestFocusHour.timeWindow} with ${coach.habits.bestWeekday.dayName} being your strongest day.`
-                : 'Focus velocity is pacing steadily across active sessions.')
-            }
-            category="focus"
-            className="mt-2"
-          />
-        </div>
-
-        {/* Weekly Focus Distribution (1 col) */}
-        <div className="glass-card p-5 space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="section-header">
-              <div
-                className="section-header-icon"
-                style={{ background: 'rgba(6,182,212,0.15)' }}
-              >
-                <Calendar size={16} style={{ color: '#06b6d4' }} />
-              </div>
+              {/* Medium Priority */}
               <div>
-                <h3 className="text-base font-bold text-slate-100">Weekly Consistency</h3>
-                <p className="text-[11px] text-text-muted">Focus hours over the last 4 weeks.</p>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold text-amber-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    Medium Priority
+                  </span>
+                  <span className="font-bold text-text-secondary">
+                    {data.priorityDistribution.medium.completed} /{' '}
+                    {data.priorityDistribution.medium.total} ({data.priorityDistribution.medium.rate}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${data.priorityDistribution.medium.rate}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Low Priority */}
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold text-blue-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-blue-500" />
+                    Low Priority
+                  </span>
+                  <span className="font-bold text-text-secondary">
+                    {data.priorityDistribution.low.completed} /{' '}
+                    {data.priorityDistribution.low.total} ({data.priorityDistribution.low.rate}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-blue-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${data.priorityDistribution.low.rate}%` }}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="h-44 w-full mt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.weeklyFocusBars} barSize={26}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis
-                    dataKey="week"
-                    tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.4)' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.4)' }}
-                    axisLine={false}
-                    tickLine={false}
-                    unit="h"
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar
-                    dataKey="hours"
-                    name="Focus Hours"
-                    fill="url(#focusBarGradAnalytics)"
-                    radius={[6, 6, 0, 0]}
-                  />
-                  <defs>
-                    <linearGradient id="focusBarGradAnalytics" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#06b6d4" />
-                      <stop offset="100%" stopColor="#a855f7" />
-                    </linearGradient>
-                  </defs>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="p-3 bg-background-card rounded-xl border border-border text-xs text-text-secondary">
-              <span className="font-semibold text-text-primary">Focus Target:</span> 10+ hours per week
-              delivers maximum productivity compound momentum.
-            </div>
-
-            {/* AI Consistency Chart Insight */}
+            {/* AI Task Chart Insight */}
             <ChartInsightPanel
               insightText={
-                coach.habits
-                  ? `Peak consistency on ${coach.habits.bestWeekday.dayName}s (${coach.habits.bestWeekday.avgFocusMinutes}m avg).`
-                  : 'Weekly consistency pace remains stable.'
+                coach.habits?.procrastinationPatterns?.patternSummary ||
+                coach.behaviourTrends?.taskCompletion?.summary ||
+                ''
               }
-              category="consistency"
+              category="tasks"
+              className="mt-2"
             />
           </div>
+
+          {/* Focus Heat Map */}
+          <FocusHeatMap period={period} />
+
+          {/* Behaviour Dynamics */}
+          <AnalyticsBehaviourSummary coach={coach} />
         </div>
-      </div>
+      )}
 
-      {/* ═══ 5. TASK VELOCITY & PRIORITY DISTRIBUTION ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Priority Breakdown */}
-        <div className="glass-card p-5 space-y-4">
-          <div className="section-header mb-0">
-            <div
-              className="section-header-icon"
-              style={{ background: 'rgba(16,185,129,0.15)' }}
-            >
-              <Target size={16} style={{ color: '#10b981' }} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-100">Task Priority Execution</h3>
-              <p className="text-[11px] text-text-muted">
-                Completion rates categorized by task impact and urgency.
-              </p>
-            </div>
-          </div>
+      {/* ─── TAB 3: FINANCE & FORECAST ─── */}
+      {activeTab === 'finance' && (
+        <div role="tabpanel" aria-label="Finance & Forecast" className="space-y-6 animate-fadeIn">
+          {/* Expense Trajectory + Category Allocation */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Spending Trend Area */}
+            <div className="glass-card p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="section-header mb-0">
+                  <div
+                    className="section-header-icon"
+                    style={{ background: 'rgba(236,72,153,0.15)' }}
+                  >
+                    <DollarSign size={16} style={{ color: '#ec4899' }} />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-100">Expense Trajectory</h3>
+                </div>
 
-          <div className="space-y-3.5">
-            {/* High Priority */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="font-semibold text-red-400 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-red-500" />
-                  High Priority
-                </span>
-                <span className="font-bold text-text-secondary">
-                  {data.priorityDistribution.high.completed} /{' '}
-                  {data.priorityDistribution.high.total} ({data.priorityDistribution.high.rate}%)
-                </span>
+                {data.comparison.spendingChangePct !== 0 && (
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
+                      data.comparison.spendingChangePct < 0
+                        ? 'bg-emerald-500/10 text-emerald-400'
+                        : 'bg-red-500/10 text-red-400'
+                    }`}
+                  >
+                    {data.comparison.spendingChangePct < 0 ? '-' : '+'}
+                    {Math.abs(data.comparison.spendingChangePct)}% vs prior
+                  </span>
+                )}
               </div>
-              <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
+
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data.dailyTimeline}>
+                    <defs>
+                      <linearGradient id="spendGradAnalytics" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ec4899" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={Math.max(0, Math.floor(data.dailyTimeline.length / 7))}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area
+                      type="monotone"
+                      dataKey="spending"
+                      name="Spending"
+                      stroke="#ec4899"
+                      fill="url(#spendGradAnalytics)"
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 4, stroke: '#ec4899', strokeWidth: 2, fill: '#100c1e' }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
+                <div className="p-2.5 bg-background-card rounded-xl border border-border">
+                  <span className="text-[10px] text-text-muted block font-semibold">Top Category</span>
+                  <span className="text-xs font-bold text-text-primary truncate block mt-0.5">
+                    {data.topCategory.name} ({data.topCategory.percentage}%)
+                  </span>
+                </div>
+                <div className="p-2.5 bg-background-card rounded-xl border border-border">
+                  <span className="text-[10px] text-text-muted block font-semibold">Largest Purchase</span>
+                  <span className="text-xs font-bold text-red-400 truncate block mt-0.5">
+                    {data.largestExpense
+                      ? `${data.largestExpense.title} (${formatCurrency(data.largestExpense.amount)})`
+                      : 'None'}
+                  </span>
+                </div>
+              </div>
+
+              {/* AI Spending Chart Insight */}
+              <ChartInsightPanel
+                insightText={
+                  coach.habits?.spendingHabits?.summary ||
+                  coach.behaviourTrends?.finance?.summary ||
+                  ''
+                }
+                category="finance"
+                className="mt-2"
+              />
+            </div>
+
+            {/* Category Breakdown Donut */}
+            <div className="glass-card p-5 space-y-4">
+              <div className="section-header mb-0">
                 <div
-                  className="bg-red-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${data.priorityDistribution.high.rate}%` }}
-                />
+                  className="section-header-icon"
+                  style={{ background: 'rgba(245,158,11,0.15)' }}
+                >
+                  <PieIcon size={16} style={{ color: '#f59e0b' }} />
+                </div>
+                <h3 className="text-base font-bold text-slate-100">Category Allocation</h3>
               </div>
-            </div>
 
-            {/* Medium Priority */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="font-semibold text-amber-400 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  Medium Priority
-                </span>
-                <span className="font-bold text-text-secondary">
-                  {data.priorityDistribution.medium.completed} /{' '}
-                  {data.priorityDistribution.medium.total} ({data.priorityDistribution.medium.rate}%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-amber-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${data.priorityDistribution.medium.rate}%` }}
-                />
-              </div>
-            </div>
+              {data.categoryBreakdown.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4">
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={data.categoryBreakdown}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={45}
+                          outerRadius={75}
+                          dataKey="value"
+                          paddingAngle={3}
+                        >
+                          {data.categoryBreakdown.map((entry, i) => (
+                            <Cell key={i} fill={entry.fill} stroke="transparent" />
+                          ))}
+                        </Pie>
+                        <Tooltip content={<CustomTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
 
-            {/* Low Priority */}
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="font-semibold text-blue-400 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-blue-500" />
-                  Low Priority
-                </span>
-                <span className="font-bold text-text-secondary">
-                  {data.priorityDistribution.low.completed} /{' '}
-                  {data.priorityDistribution.low.total} ({data.priorityDistribution.low.rate}%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-blue-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${data.priorityDistribution.low.rate}%` }}
-                />
-              </div>
-            </div>
-          </div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {data.categoryBreakdown.slice(0, 6).map((cat) => (
+                      <div key={cat.name} className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 truncate">
+                          <div
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: cat.fill }}
+                          />
+                          <span className="text-text-secondary truncate">{cat.name}</span>
+                        </div>
+                        <span className="font-semibold text-text-primary font-mono">
+                          {formatCurrency(cat.value)}{' '}
+                          <span className="text-[10px] text-text-muted">({cat.percentage}%)</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="h-44 flex items-center justify-center text-text-muted text-xs">
+                  No categorized expenses logged in this period.
+                </div>
+              )}
 
-          {/* AI Task Chart Insight */}
-          <ChartInsightPanel
-            insightText={
-              coach.habits?.procrastinationPatterns?.patternSummary ||
-              coach.behaviourTrends?.taskCompletion?.summary ||
-              'Task completion velocity remains steady across priorities.'
-            }
-            category="tasks"
-            className="mt-2"
-          />
-        </div>
-
-        {/* Predictive Forecast & Runway */}
-        <div className="glass-card p-5 space-y-4">
-          <div className="section-header mb-0">
-            <div
-              className="section-header-icon"
-              style={{ background: 'rgba(236,72,153,0.15)' }}
-            >
-              <Zap size={16} style={{ color: '#ec4899' }} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-100">Predictive Month-End Forecast</h3>
-              <p className="text-[11px] text-text-muted">
-                AI run-rate projections based on current daily pace.
-              </p>
+              {/* AI Category Chart Insight */}
+              <ChartInsightPanel
+                insightText={
+                  coach.behaviourTrends?.finance?.summary ||
+                  (data.topCategory.name
+                    ? `Primary spending velocity is concentrated in ${data.topCategory.name} (${data.topCategory.percentage}%).`
+                    : '')
+                }
+                category="finance"
+                className="mt-2"
+              />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 bg-background-card rounded-xl border border-border space-y-1">
-              <span className="text-[10px] text-text-muted font-semibold uppercase">
-                Projected Spend
-              </span>
-              <div className="text-lg font-bold text-text-primary">
-                {formatCurrency(data.forecast.projectedMonthEndSpend)}
-              </div>
-              <p className="text-[10px] text-text-muted">
-                Pacing: {formatCurrency(data.forecast.dailyBurnRate)}/day
-              </p>
-            </div>
-
-            <div className="p-3.5 bg-background-card rounded-xl border border-border space-y-1">
-              <span className="text-[10px] text-text-muted font-semibold uppercase">
-                Projected Focus
-              </span>
-              <div className="text-lg font-bold text-purple-400">
-                {data.forecast.projectedMonthEndFocusHours} hrs
-              </div>
-              <p className="text-[10px] text-text-muted">By end of current month</p>
-            </div>
-          </div>
-
-          <div className="p-3 bg-background-card rounded-xl border border-border flex items-center justify-between text-xs">
-            <span className="text-text-secondary">Budget Runway Status:</span>
-            <span
-              className={`font-bold px-2 py-0.5 rounded-full ${
-                data.forecast.budgetHealthStatus === 'healthy'
-                  ? 'bg-emerald-500/10 text-emerald-400'
-                  : data.forecast.budgetHealthStatus === 'caution'
-                  ? 'bg-amber-500/10 text-amber-400'
-                  : 'bg-red-500/10 text-red-400'
-              }`}
-            >
-              {data.forecast.daysUntilBudgetExhaustion !== null
-                ? `~${data.forecast.daysUntilBudgetExhaustion} days remaining`
-                : 'Within Safe Limits'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══ SECTION 3: PREDICTION SUMMARY (Phase 3.10C) ═══ */}
-      <AnalyticsPredictionsSummary coach={coach} />
-
-      {/* ═══ 6. FINANCE & EXPENSE INTELLIGENCE ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Spending Trend Area */}
-        <div className="glass-card p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          {/* Predictive Month-End Forecast */}
+          <div className="glass-card p-5 space-y-4">
             <div className="section-header mb-0">
               <div
                 className="section-header-icon"
                 style={{ background: 'rgba(236,72,153,0.15)' }}
               >
-                <DollarSign size={16} style={{ color: '#ec4899' }} />
+                <Zap size={16} style={{ color: '#ec4899' }} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-100">Expense Trajectory</h3>
-                <p className="text-[11px] text-text-muted">Daily spending pattern over time.</p>
-              </div>
-            </div>
-
-            {data.comparison.spendingChangePct !== 0 && (
-              <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
-                  data.comparison.spendingChangePct < 0
-                    ? 'bg-emerald-500/10 text-emerald-400'
-                    : 'bg-red-500/10 text-red-400'
-                }`}
-              >
-                {data.comparison.spendingChangePct < 0 ? '-' : '+'}
-                {Math.abs(data.comparison.spendingChangePct)}% vs prior
-              </span>
-            )}
-          </div>
-
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.dailyTimeline}>
-                <defs>
-                  <linearGradient id="spendGradAnalytics" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ec4899" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={Math.max(0, Math.floor(data.dailyTimeline.length / 7))}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.35)' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="spending"
-                  name="Spending"
-                  stroke="#ec4899"
-                  fill="url(#spendGradAnalytics)"
-                  strokeWidth={2.5}
-                  dot={false}
-                  activeDot={{ r: 4, stroke: '#ec4899', strokeWidth: 2, fill: '#100c1e' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
-            <div className="p-2.5 bg-background-card rounded-xl border border-border">
-              <span className="text-[10px] text-text-muted block font-semibold">Top Category</span>
-              <span className="text-xs font-bold text-text-primary truncate block mt-0.5">
-                {data.topCategory.name} ({data.topCategory.percentage}%)
-              </span>
-            </div>
-            <div className="p-2.5 bg-background-card rounded-xl border border-border">
-              <span className="text-[10px] text-text-muted block font-semibold">Largest Purchase</span>
-              <span className="text-xs font-bold text-red-400 truncate block mt-0.5">
-                {data.largestExpense
-                  ? `${data.largestExpense.title} (${formatCurrency(data.largestExpense.amount)})`
-                  : 'None'}
-              </span>
-            </div>
-          </div>
-
-          {/* AI Spending Chart Insight */}
-          <ChartInsightPanel
-            insightText={
-              coach.habits?.spendingHabits?.summary ||
-              coach.behaviourTrends?.finance?.summary ||
-              'Spending trajectory monitored against budget limit.'
-            }
-            category="finance"
-            className="mt-2"
-          />
-        </div>
-
-        {/* Category Breakdown Donut */}
-        <div className="glass-card p-5 space-y-4">
-          <div className="section-header mb-0">
-            <div
-              className="section-header-icon"
-              style={{ background: 'rgba(245,158,11,0.15)' }}
-            >
-              <PieIcon size={16} style={{ color: '#f59e0b' }} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-100">Category Allocation</h3>
-              <p className="text-[11px] text-text-muted">Expense distribution by category.</p>
-            </div>
-          </div>
-
-          {data.categoryBreakdown.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4">
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={data.categoryBreakdown}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={45}
-                      outerRadius={75}
-                      dataKey="value"
-                      paddingAngle={3}
-                    >
-                      {data.categoryBreakdown.map((entry, i) => (
-                        <Cell key={i} fill={entry.fill} stroke="transparent" />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                {data.categoryBreakdown.slice(0, 6).map((cat) => (
-                  <div key={cat.name} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <div
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.fill }}
-                      />
-                      <span className="text-text-secondary truncate">{cat.name}</span>
-                    </div>
-                    <span className="font-semibold text-text-primary font-mono">
-                      {formatCurrency(cat.value)}{' '}
-                      <span className="text-[10px] text-text-muted">({cat.percentage}%)</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="h-44 flex items-center justify-center text-text-muted text-xs">
-              No categorized expenses logged in this period.
-            </div>
-          )}
-
-          {/* AI Category Chart Insight */}
-          <ChartInsightPanel
-            insightText={
-              coach.behaviourTrends?.finance?.summary ||
-              (data.topCategory.name
-                ? `Primary spending velocity is concentrated in ${data.topCategory.name} (${data.topCategory.percentage}%).`
-                : '')
-            }
-            category="finance"
-            className="mt-2"
-          />
-        </div>
-      </div>
-
-      {/* ═══ SECTION 4 & 5: EARLY RISK OVERVIEW & BEHAVIOUR DYNAMICS (Phase 3.10C) ═══ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <AnalyticsRiskOverview coach={coach} />
-        <AnalyticsBehaviourSummary coach={coach} />
-      </div>
-
-      {/* ═══ 7. FOCUS VS SPENDING CORRELATION ═══ */}
-      {data.scatterData.length > 3 && (
-        <div className="glass-card p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="section-header mb-0">
-              <div
-                className="section-header-icon"
-                style={{ background: 'rgba(168,85,247,0.15)' }}
-              >
-                <Activity size={16} style={{ color: '#a855f7' }} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-100">
-                  Focus vs Spending Correlation
-                </h3>
+                <h3 className="text-base font-bold text-slate-100">Predictive Month-End Forecast</h3>
                 <p className="text-[11px] text-text-muted">
-                  Higher daily focus directly correlates with reduced impulse spending.
+                  Run-rate projections from your daily pace.
                 </p>
               </div>
             </div>
 
-            <div className="px-3 py-1 bg-purple-500/10 border border-purple-500/25 rounded-full text-xs font-semibold text-purple-400">
-              Efficiency: {data.focusDollarRatio} min focus / $1 spent
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 bg-background-card rounded-xl border border-border space-y-1">
+                <span className="text-[10px] text-text-muted font-semibold uppercase">
+                  Projected Spend
+                </span>
+                <div className="text-lg font-bold text-text-primary">
+                  {formatCurrency(data.forecast.projectedMonthEndSpend)}
+                </div>
+                <p className="text-[10px] text-text-muted">
+                  Pacing: {formatCurrency(data.forecast.dailyBurnRate)}/day
+                </p>
+              </div>
+
+              <div className="p-3.5 bg-background-card rounded-xl border border-border space-y-1">
+                <span className="text-[10px] text-text-muted font-semibold uppercase">
+                  Projected Focus
+                </span>
+                <div className="text-lg font-bold text-purple-400">
+                  {data.forecast.projectedMonthEndFocusHours} hrs
+                </div>
+                <p className="text-[10px] text-text-muted">By end of current month</p>
+              </div>
+
+              <div className="p-3.5 bg-background-card rounded-xl border border-border flex flex-col justify-between gap-2 text-xs">
+                <span className="text-[10px] text-text-muted font-semibold uppercase">Budget Runway Status</span>
+                <span
+                  className={`font-bold px-2.5 py-1 rounded-full w-fit ${
+                    data.forecast.budgetHealthStatus === 'healthy'
+                      ? 'bg-emerald-500/10 text-emerald-400'
+                      : data.forecast.budgetHealthStatus === 'caution'
+                      ? 'bg-amber-500/10 text-amber-400'
+                      : 'bg-red-500/10 text-red-400'
+                  }`}
+                >
+                  {data.forecast.daysUntilBudgetExhaustion !== null
+                    ? `~${data.forecast.daysUntilBudgetExhaustion} days remaining`
+                    : 'Within Safe Limits'}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="h-52 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis
-                  dataKey="x"
-                  name="Focus (min)"
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }}
-                  label={{
-                    value: 'Focus Time (Minutes)',
-                    position: 'insideBottomRight',
-                    offset: -10,
-                    fill: 'rgba(255,255,255,0.3)',
-                    fontSize: 10,
-                  }}
-                />
-                <YAxis
-                  dataKey="y"
-                  name="Spending ($)"
-                  tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.4)' }}
-                  label={{
-                    value: 'Spending',
-                    angle: -90,
-                    position: 'insideLeft',
-                    fill: 'rgba(255,255,255,0.3)',
-                    fontSize: 10,
-                  }}
-                />
-                <ZAxis dataKey="z" range={[40, 80]} />
-                <Tooltip content={<CustomTooltip />} />
-                <Scatter data={data.scatterData} fill="#a855f7" fillOpacity={0.7} />
-              </ScatterChart>
-            </ResponsiveContainer>
-          </div>
+          {/* Prediction Summary */}
+          <AnalyticsPredictionsSummary coach={coach} />
         </div>
       )}
 
-      {/* ═══ 8. FOCUS HEAT MAP (FLAGSHIP CALENDAR FEATURE) ═══ */}
-      <FocusHeatMap period={period} />
+      {/* ─── TAB 4: COACH & LOG ─── */}
+      {activeTab === 'coach' && (
+        <div role="tabpanel" aria-label="Coach & Log" className="space-y-6 animate-fadeIn">
+          {/* Trends & Recommendations */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="section-header mb-0">
+                <div
+                  className="section-header-icon"
+                  style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)' }}
+                >
+                  <Sparkles size={16} className="text-text-primary" />
+                </div>
+                <h3 className="text-base font-bold text-slate-100">Trends & Recommendations</h3>
+              </div>
+            </div>
 
-      {/* ═══ SECTION 6: INTELLIGENCE TIMELINE (Phase 3.10C) ═══ */}
-      <AnalyticsTimeline coach={coach} />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {insights.map((insight) => (
+                <InsightCard key={insight.id} insight={insight} />
+              ))}
+            </div>
+          </div>
+
+          {/* Early Risk Overview */}
+          <AnalyticsRiskOverview coach={coach} />
+
+          {/* Intelligence Timeline */}
+          <AnalyticsTimeline coach={coach} />
+        </div>
+      )}
     </div>
   );
 }

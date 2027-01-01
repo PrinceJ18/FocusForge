@@ -6,7 +6,8 @@ import { formatFocusTime, formatCurrency } from '../lib/formatUtils';
 import {
   Brain, CheckSquare, Wallet, Target, Trophy, Flame, TrendingUp,
   ArrowLeft, ArrowUpRight, Award, Zap, BookOpen, Share2, Download,
-  Printer, Lightbulb, ArrowUp, ArrowDown, Minus, Star, FileText, Loader2
+  Printer, Lightbulb, ArrowUp, ArrowDown, Minus, Star, FileText, Loader2,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Button from '../components/ui/Button';
@@ -52,6 +53,8 @@ export default function Reports() {
 
   const [reportType, setReportType] = useState<'weekly' | 'monthly'>('weekly');
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [activeMonthlyTab, setActiveMonthlyTab] = useState<'brief' | 'metrics' | 'history' | 'coach'>('brief');
+  const [isJournalExpanded, setIsJournalExpanded] = useState<boolean>(false);
 
   // Phase 5.6: Isolated historical cache
   const [historicalCache, setHistoricalCache] = useState<Record<string, {
@@ -305,11 +308,19 @@ export default function Reports() {
   }
 
   if (reportData) {
+    const isHistoricalMonth = selectedMonth !== currentMonthStr;
+    const monthlyTabs: { id: 'brief' | 'metrics' | 'history' | 'coach'; label: string; icon: React.ElementType }[] = [
+      { id: 'brief', label: 'Executive Brief', icon: FileText },
+      { id: 'metrics', label: 'Metrics & Charts', icon: TrendingUp },
+      { id: 'history', label: 'Rewards & History', icon: Trophy },
+      { id: 'coach', label: 'Coach & Outlook', icon: Brain },
+    ];
+
     return (
       <div className="page-enter space-y-6 text-left pb-12">
-        {ReportToggle}
+        <div className="print:hidden">{ReportToggle}</div>
         {/* Navigation + Export Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print print:hidden">
           <button
             onClick={() => setSelectedMonth(null)}
             className="flex items-center gap-2 text-sm font-medium transition-all hover:translate-x-[-4px]"
@@ -383,431 +394,529 @@ export default function Reports() {
           </div>
         </div>
 
-        {/* ═══ SECTION 2: Executive Summary ═══ */}
-        <div className="glass-card p-5" role="region" aria-label="Executive Summary" style={{ border: '1px solid rgba(6,182,212,0.15)' }}>
-          <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <FileText size={18} style={{ color: '#06b6d4' }} /> Executive Summary
-          </h3>
-          <ul className="space-y-2">
-            {reportData.executiveSummary.map((sentence, idx) => (
-              <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#06b6d4' }} />
-                {sentence}
-              </li>
-            ))}
-          </ul>
+        {/* ═══ 4-TAB MONTHLY REPORT SWITCHER (Hidden in Print) ═══ */}
+        <div
+          className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-border bg-white/[0.02] w-fit max-w-full print:hidden no-print"
+          role="tablist"
+          aria-label="Monthly report sections"
+        >
+          {monthlyTabs.map((tab) => {
+            const TabIcon = tab.icon;
+            const isActive = activeMonthlyTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveMonthlyTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                  isActive
+                    ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35 shadow-sm'
+                    : 'text-text-muted hover:text-text-primary hover:bg-white/[0.04] border border-transparent'
+                }`}
+              >
+                <TabIcon size={14} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* ═══ SECTION 1: Executive Intelligence (Phase 3.10D) ═══ */}
-        <ReportsExecutiveIntelligence coach={coach} />
-
-        {/* ═══ SECTION 6 & 7: Wins + Improvements ═══ */}
-        {(reportData.wins.length > 0 || reportData.improvements.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Wins */}
-            {reportData.wins.length > 0 && (
-              <div className="glass-card p-5" role="region" aria-label="Wins">
-                <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                  <Star size={18} style={{ color: '#10b981' }} /> Top Wins
-                </h3>
-                <div className="space-y-2.5">
-                  {reportData.wins.map((win, idx) => (
-                    <div key={idx} className="report-win-card" style={{ borderLeftColor: win.color }}>
-                      <span className="text-xl flex-shrink-0">{win.icon}</span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{win.title}</div>
-                        <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{win.description}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Improvements */}
-            {reportData.improvements.length > 0 && (
-              <div className="glass-card p-5" role="region" aria-label="Areas for Improvement">
-                <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                  <TrendingUp size={18} style={{ color: '#f59e0b' }} /> Needs Improvement
-                </h3>
-                <div className="space-y-2.5">
-                  {reportData.improvements.map((imp, idx) => (
-                    <div key={idx} className="report-improvement-card" style={{ borderLeftColor: imp.color }}>
-                      <span className="text-xl flex-shrink-0">{imp.icon}</span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{imp.title}</div>
-                        <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{imp.description}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ═══ SECTION 9: Period Comparison ═══ */}
-        <div className="glass-card p-5" role="region" aria-label="Period Comparison">
-          <h3 className="font-semibold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <TrendingUp size={18} style={{ color: '#a855f7' }} /> vs Previous Month
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: 'Focus', growth: reportData.comparison.focusGrowth, current: formatFocusTime(reportData.focus.totalMinutes), prev: formatFocusTime(reportData.comparison.prevFocusMinutes) },
-              { label: 'Tasks', growth: reportData.comparison.taskGrowth, current: String(reportData.tasks.completed), prev: String(reportData.comparison.prevTasksCompleted) },
-              { label: 'Spending', growth: reportData.comparison.spendingChange, current: formatCurrency(reportData.finance.monthlySpending), prev: formatCurrency(reportData.comparison.prevSpending), isInverse: true },
-              { label: 'XP', growth: reportData.comparison.xpGrowth, current: `${reportData.cover.totalXP}`, prev: `${reportData.comparison.prevXP}` },
-            ].map(item => {
-              const isPositive = item.isInverse ? item.growth < 0 : item.growth > 0;
-              const isNeutral = item.growth === 0;
-              const color = isNeutral ? 'var(--text-muted)' : isPositive ? '#10b981' : '#ef4444';
-              const GrowthIcon = isNeutral ? Minus : isPositive ? ArrowUp : ArrowDown;
-              return (
-                <div key={item.label} className="report-comparison-card">
-                  <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-muted)' }}>{item.label}</div>
-                  <div className="text-lg font-black mt-1" style={{ color: 'var(--text-primary)', fontFamily: 'Space Grotesk' }}>{item.current}</div>
-                  <div className="flex items-center gap-1 mt-1">
-                    <GrowthIcon size={12} style={{ color }} />
-                    <span className="text-[10px] font-bold" style={{ color }}>{item.growth > 0 ? '+' : ''}{item.growth}%</span>
-                  </div>
-                  <div className="text-[9px] mt-0.5" style={{ color: 'var(--text-muted)' }}>prev: {item.prev}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ═══ SECTION 8: AI Recommendations ═══ */}
-        {reportData.recommendations.length > 0 && (
-          <div className="glass-card p-5" role="region" aria-label="AI Recommendations">
+        {/* ─── TAB 1: EXECUTIVE BRIEF (Always mounted for @media print) ─── */}
+        <div
+          role="tabpanel"
+          aria-label="Executive Brief"
+          className={`space-y-6 ${activeMonthlyTab === 'brief' ? 'block animate-fadeIn' : 'hidden print:block'}`}
+        >
+          {/* Executive Summary */}
+          <div className="glass-card p-5" role="region" aria-label="Executive Summary" style={{ border: '1px solid rgba(6,182,212,0.15)' }}>
             <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Lightbulb size={18} style={{ color: '#f59e0b' }} /> Recommendations
+              <FileText size={18} style={{ color: '#06b6d4' }} /> Executive Summary
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {reportData.recommendations.map((rec, idx) => (
-                <div key={idx} className="smart-rec-card" style={{ borderLeftColor: rec.color }}>
-                  <span className="text-xl flex-shrink-0">{rec.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{rec.text}</div>
-                  </div>
-                  <span className="smart-rec-priority" style={{ background: `${rec.color}15`, color: rec.color }}>{rec.priority}</span>
-                </div>
+            <ul className="space-y-2">
+              {reportData.executiveSummary.map((sentence, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#06b6d4' }} />
+                  {sentence}
+                </li>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* ═══ Monthly Journal ═══ */}
-        <div className="glass-card p-6" style={{ border: '1px solid rgba(6,182,212,0.15)' }}>
-          <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <BookOpen size={18} style={{ color: '#06b6d4' }} /> Monthly Journal Summary
-          </h3>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            {reportData.journal}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Section 2: Focus Summary */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Brain size={18} style={{ color: '#a855f7' }} /> Focus Summary
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <SummaryPill label="Total Focus" value={formatFocusTime(reportData.focus.totalMinutes)} />
-              <SummaryPill label="Daily Average" value={formatFocusTime(reportData.focus.avgDailyMinutes)} />
-              <SummaryPill label="Sessions Completed" value={reportData.focus.totalPomodoros} />
-              <SummaryPill label="Longest Session" value={formatFocusTime(reportData.focus.longestSession)} />
-            </div>
-
-            <div className="h-[180px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={reportData.focus.focusTrend}>
-                  <defs>
-                    <linearGradient id="focusTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#a855f7" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(168,85,247,0.3)', borderRadius: 10, fontSize: 11 }} />
-                  <Area type="monotone" dataKey="minutes" name="Focus (min)" stroke="#a855f7" fill="url(#focusTrendGrad)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            </ul>
           </div>
 
-          {/* Section 3: Task Summary */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <CheckSquare size={18} style={{ color: '#10b981' }} /> Task Summary
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <SummaryPill label="Completed" value={reportData.tasks.completed} />
-              <SummaryPill label="All Pending" value={reportData.tasks.pending} />
-              <SummaryPill label="Completion Rate" value={`${reportData.tasks.completionRate}%`} />
-              <SummaryPill label="Daily Average" value={reportData.tasks.avgDailyTasks} />
-            </div>
-
-            <div className="h-[180px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={reportData.tasks.dailyCompletions}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, fontSize: 11 }} />
-                  <Bar dataKey="count" name="Tasks Completed" fill="#10b981" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Section 4: Finance Summary */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Wallet size={18} style={{ color: '#ec4899' }} /> Finance Summary
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <SummaryPill label="Total Spent" value={formatCurrency(reportData.finance.monthlySpending)} />
-              {reportData.finance.budgetCommittedPct !== undefined && selectedMonth === currentMonthStr ? (
-                <SummaryPill 
-                  label="Budget Committed" 
-                  value={profile.monthly_budget > 0 ? `${reportData.finance.budgetCommittedPct}%` : 'Unbudgeted'} 
-                  color={reportData.finance.budgetCommittedPct > 80 && profile.monthly_budget > 0 ? '#ef4444' : '#10b981'} 
-                />
-              ) : (
-                <SummaryPill label="Budget Spent" value={profile.monthly_budget > 0 ? `${reportData.finance.budgetSpentPct}%` : 'Unbudgeted'} />
-              )}
-              {reportData.finance.budgetDeficit !== undefined && reportData.finance.budgetDeficit > 0 && selectedMonth === currentMonthStr ? (
-                <SummaryPill label="Budget Deficit" value={formatCurrency(reportData.finance.budgetDeficit)} color="#ef4444" />
-              ) : (
-                <SummaryPill label="Estimated Saved" value={formatCurrency(reportData.finance.moneySaved)} />
-              )}
-              <SummaryPill label="Budget Status" value={reportData.finance.budgetHealth} />
-            </div>
-
-            <div className="h-[180px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={reportData.finance.expenseTrend}>
-                  <defs>
-                    <linearGradient id="spendTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ec4899" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
-                  <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(236,72,153,0.3)', borderRadius: 10, fontSize: 11 }} />
-                  <Area type="monotone" dataKey="amount" name="Spent" stroke="#ec4899" fill="url(#spendTrendGrad)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Section 5: Daily Goals Summary */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Target size={18} style={{ color: '#06b6d4' }} /> Daily Goals Summary
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <SummaryPill label="Goals Completed" value={reportData.goals.completedCount} />
-              <SummaryPill label="Completion %" value={`${reportData.goals.completionPct}%`} />
-              <SummaryPill label="Best Goal Day" value={reportData.goals.bestDay} />
-              <SummaryPill label="Missed Days" value={reportData.goals.missedDays} />
-            </div>
-
-            <div className="h-[180px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={reportData.goals.weeklyPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="week" tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.3)' }} />
-                  <YAxis tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.3)' }} />
-                  <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(6,182,212,0.3)', borderRadius: 10, fontSize: 11 }} />
-                  <Bar dataKey="completed" name="Completed Goals" fill="#06b6d4" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 6 & 7: Rewards & Consistency Streaks */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Rewards */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Trophy size={18} style={{ color: '#fbbf24' }} /> Rewards Summary
-            </h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>XP Earned</span>
-                <span className="text-sm font-bold" style={{ color: '#fbbf24' }}>+{reportData.rewards.xpEarned} XP</span>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Milestone Level Ups</span>
-                <span className="text-sm font-bold" style={{ color: '#a855f7' }}>{reportData.rewards.levelUps} Levels</span>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Achievements Earned</span>
-                <span className="text-sm font-bold" style={{ color: '#06b6d4' }}>{reportData.rewards.achievementsCount} Achievements</span>
-              </div>
-            </div>
-
-            {reportData.rewards.badgesUnlocked.length > 0 && (
-              <div>
-                <p className="text-xs mb-2 font-medium" style={{ color: 'var(--text-muted)' }}>Badges Unlocked</p>
-                <div className="flex flex-wrap gap-2">
-                  {reportData.rewards.badgesUnlocked.map(b => (
-                    <div
-                      key={b.id}
-                      className="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5"
-                      style={{ background: 'var(--bg-card-hover)', border: '1px solid var(--border-color)' }}
-                      title={b.name}
-                    >
-                      <span>{b.icon}</span>
-                      <span style={{ color: 'var(--text-primary)' }}>{b.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          {/* Executive Intelligence (Live Coach Context) */}
+          <div className="space-y-2">
+            {isHistoricalMonth && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 text-amber-300">
+                Live Coach Context
+              </span>
             )}
+            <ReportsExecutiveIntelligence coach={coach} />
           </div>
 
-          {/* Consistency Streak Heatmap */}
-          <div className="glass-card p-5 space-y-4 lg:col-span-2">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Flame size={18} style={{ color: '#f59e0b' }} /> Consistency & Activity Map
-            </h3>
-            <div className="flex items-center gap-6">
-              <SummaryPill label="Longest Streak" value={`${reportData.streak.longestStreak}d`} />
-              <SummaryPill label="Consistency %" value={`${reportData.streak.consistencyPct}%`} />
-              <SummaryPill label="Missed Days" value={reportData.streak.missedDaysCount} />
-            </div>
+          {/* Wins + Improvements */}
+          {(reportData.wins.length > 0 || reportData.improvements.length > 0) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Wins */}
+              {reportData.wins.length > 0 && (
+                <div className="glass-card p-5" role="region" aria-label="Wins">
+                  <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <Star size={18} style={{ color: '#10b981' }} /> Top Wins
+                  </h3>
+                  <div className="space-y-2.5">
+                    {reportData.wins.map((win, idx) => (
+                      <div key={idx} className="report-win-card" style={{ borderLeftColor: win.color }}>
+                        <span className="text-xl flex-shrink-0">{win.icon}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{win.title}</div>
+                          <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{win.description}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-            {/* Heatmap Grid */}
-            <div className="flex flex-wrap gap-1">
-              {reportData.streak.heatmapData.map((day, idx) => {
-                const active = day.focus > 0;
-                const color = active ? 'rgba(168,85,247,0.45)' : 'rgba(255,255,255,0.04)';
+              {/* Improvements */}
+              {reportData.improvements.length > 0 && (
+                <div className="glass-card p-5" role="region" aria-label="Areas for Improvement">
+                  <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <TrendingUp size={18} style={{ color: '#f59e0b' }} /> Needs Improvement
+                  </h3>
+                  <div className="space-y-2.5">
+                    {reportData.improvements.map((imp, idx) => (
+                      <div key={idx} className="report-improvement-card" style={{ borderLeftColor: imp.color }}>
+                        <span className="text-xl flex-shrink-0">{imp.icon}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{imp.title}</div>
+                          <div className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{imp.description}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Period Comparison */}
+          <div className="glass-card p-5" role="region" aria-label="Period Comparison">
+            <h3 className="font-semibold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <TrendingUp size={18} style={{ color: '#a855f7' }} /> vs Previous Month
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Focus', growth: reportData.comparison.focusGrowth, current: formatFocusTime(reportData.focus.totalMinutes), prev: formatFocusTime(reportData.comparison.prevFocusMinutes) },
+                { label: 'Tasks', growth: reportData.comparison.taskGrowth, current: String(reportData.tasks.completed), prev: String(reportData.comparison.prevTasksCompleted) },
+                { label: 'Spending', growth: reportData.comparison.spendingChange, current: formatCurrency(reportData.finance.monthlySpending), prev: formatCurrency(reportData.comparison.prevSpending), isInverse: true },
+                { label: 'XP', growth: reportData.comparison.xpGrowth, current: `${reportData.cover.totalXP}`, prev: `${reportData.comparison.prevXP}` },
+              ].map(item => {
+                const isPositive = item.isInverse ? item.growth < 0 : item.growth > 0;
+                const isNeutral = item.growth === 0;
+                const color = isNeutral ? 'var(--text-muted)' : isPositive ? '#10b981' : '#ef4444';
+                const GrowthIcon = isNeutral ? Minus : isPositive ? ArrowUp : ArrowDown;
                 return (
-                  <div
-                    key={idx}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all duration-300 hover:scale-105"
-                    style={{
-                      background: color,
-                      border: `1px solid ${active ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.06)'}`,
-                      color: active ? 'white' : 'var(--text-muted)'
-                    }}
-                    title={`${day.date}: ${day.focus}m focus`}
-                  >
-                    {idx + 1}
+                  <div key={item.label} className="report-comparison-card">
+                    <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-muted)' }}>{item.label}</div>
+                    <div className="text-lg font-black mt-1" style={{ color: 'var(--text-primary)', fontFamily: 'Space Grotesk' }}>{item.current}</div>
+                    <div className="flex items-center gap-1 mt-1">
+                      <GrowthIcon size={12} style={{ color }} />
+                      <span className="text-[10px] font-bold" style={{ color }}>{item.growth > 0 ? '+' : ''}{item.growth}%</span>
+                    </div>
+                    <div className="text-[9px] mt-0.5" style={{ color: 'var(--text-muted)' }}>prev: {item.prev}</div>
                   </div>
                 );
               })}
             </div>
           </div>
-        </div>
 
-        {/* Section 9: Timeline */}
-        <div className="glass-card p-5">
-          <h3 className="font-semibold mb-6 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <TrendingUp size={18} style={{ color: '#a855f7' }} /> Chronological Monthly Timeline
-          </h3>
-          {reportData.timeline.length > 0 ? (
-            <div className="relative border-l border-border ml-4 pl-6 space-y-6">
-              {reportData.timeline.map((event, idx) => (
-                <div key={idx} className="relative">
-                  <div
-                    className="absolute -left-[37px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs border"
-                    style={{ background: 'var(--bg-primary)', borderColor: 'var(--border-color)' }}
-                  >
-                    {event.icon}
+          {/* Recommendations */}
+          {reportData.recommendations.length > 0 && (
+            <div className="glass-card p-5" role="region" aria-label="AI Recommendations">
+              <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Lightbulb size={18} style={{ color: '#f59e0b' }} /> Recommendations
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {reportData.recommendations.map((rec, idx) => (
+                  <div key={idx} className="smart-rec-card" style={{ borderLeftColor: rec.color }}>
+                    <span className="text-xl flex-shrink-0">{rec.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{rec.text}</div>
+                    </div>
+                    <span className="smart-rec-priority" style={{ background: `${rec.color}15`, color: rec.color }}>{rec.priority}</span>
                   </div>
-                  <div>
-                    <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{event.date}</span>
-                    <h4 className="text-sm font-bold mt-0.5" style={{ color: 'var(--text-primary)' }}>{event.title}</h4>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{event.description}</p>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          ) : (
-            <p className="text-xs text-center py-6" style={{ color: 'var(--text-muted)' }}>No significant milestones recorded for this month.</p>
           )}
-        </div>
 
-        {/* Section 10 & 11: Achievements & Smart Insights */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Achievements Highlight */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Award size={18} style={{ color: '#06b6d4' }} /> Achievements Unlocked
-            </h3>
-            <div className="grid grid-cols-1 gap-3">
-              {reportData.achievements.map((ach, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-4 p-3 rounded-xl"
-                  style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}
-                >
-                  <span className="text-2xl">{ach.icon}</span>
-                  <div>
-                    <h4 className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{ach.title}</h4>
-                    <h3 className="text-base font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>{ach.value}</h3>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{ach.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+          {/* Monthly Journal Summary (Collapsible on screen, always visible in print) */}
+          <div className="glass-card p-5" style={{ border: '1px solid rgba(6,182,212,0.15)' }}>
+            <button
+              type="button"
+              onClick={() => setIsJournalExpanded((prev) => !prev)}
+              aria-expanded={isJournalExpanded}
+              aria-controls="monthly-journal-body"
+              className="w-full flex items-center justify-between gap-2 text-left"
+            >
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <BookOpen size={18} style={{ color: '#06b6d4' }} /> Monthly Journal Summary
+              </h3>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-400 print:hidden">
+                {isJournalExpanded ? 'Hide' : 'Read'}
+                {isJournalExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </span>
+            </button>
+            <p
+              id="monthly-journal-body"
+              className={`text-sm leading-relaxed mt-3 ${isJournalExpanded ? 'block' : 'hidden print:block'}`}
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {reportData.journal}
+            </p>
           </div>
 
-          {/* Smart Insights */}
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Zap size={18} style={{ color: '#a855f7' }} /> Smart Insights & Tips
-            </h3>
-            <div className="grid grid-cols-1 gap-3">
-              {reportData.insights.map((ins, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl space-y-2"
-                  style={{ background: `${ins.color}10`, border: `1px solid ${ins.color}20` }}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{ins.icon}</span>
-                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: ins.color }}>Key Indicator</p>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    {ins.text}
-                  </p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    <span className="font-bold text-text-primary">Advice:</span> {ins.recommendation}
-                  </p>
-                </div>
-              ))}
-            </div>
+          {/* Executive Closing Summary */}
+          <div className="space-y-2">
+            {isHistoricalMonth && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 text-amber-300">
+                Live Coach Context
+              </span>
+            )}
+            <ReportsExecutiveClosingSummary coach={coach} />
           </div>
         </div>
 
-        {/* ═══ SECTION 2: Behaviour Analysis (Phase 3.10D) ═══ */}
-        <ReportsBehaviourAnalysis coach={coach} />
+        {/* ─── TAB 2: METRICS & CHARTS (Always mounted for @media print) ─── */}
+        <div
+          role="tabpanel"
+          aria-label="Metrics & Charts"
+          className={`space-y-6 ${activeMonthlyTab === 'metrics' ? 'block animate-fadeIn' : 'hidden print:block'}`}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Focus Summary */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Brain size={18} style={{ color: '#a855f7' }} /> Focus Summary
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-border/50">
+                <SummaryPill label="Total Focus" value={formatFocusTime(reportData.focus.totalMinutes)} color="#a855f7" />
+                <SummaryPill label="Daily Avg" value={formatFocusTime(reportData.focus.avgDailyMinutes)} />
+                <SummaryPill label="Sessions" value={reportData.focus.totalPomodoros} />
+                <SummaryPill label="Longest" value={formatFocusTime(reportData.focus.longestSession)} />
+              </div>
 
-        {/* ═══ SECTION 3: Performance Outlook (Phase 3.10D) ═══ */}
-        <ReportsPerformanceOutlook coach={coach} />
+              <div className="h-[180px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={reportData.focus.focusTrend}>
+                    <defs>
+                      <linearGradient id="focusTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#a855f7" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(168,85,247,0.3)', borderRadius: 10, fontSize: 11 }} />
+                    <Area type="monotone" dataKey="minutes" name="Focus (min)" stroke="#a855f7" fill="url(#focusTrendGrad)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
 
-        {/* ═══ SECTION 4: Strategic Recommendations (Phase 3.10D) ═══ */}
-        <ReportsStrategicRecommendations coach={coach} />
+            {/* Task Summary */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <CheckSquare size={18} style={{ color: '#10b981' }} /> Task Summary
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-border/50">
+                <SummaryPill label="Completed" value={reportData.tasks.completed} color="#10b981" />
+                <SummaryPill label="Pending" value={reportData.tasks.pending} />
+                <SummaryPill label="Rate" value={`${reportData.tasks.completionRate}%`} />
+                <SummaryPill label="Daily Avg" value={reportData.tasks.avgDailyTasks} />
+              </div>
 
-        {/* ═══ SECTION 5: Risk Assessment (Phase 3.10D) ═══ */}
-        <ReportsRiskAssessment coach={coach} />
+              <div className="h-[180px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.tasks.dailyCompletions}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, fontSize: 11 }} />
+                    <Bar dataKey="count" name="Tasks Completed" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
 
-        {/* ═══ SECTION 6: Performance Timeline (Phase 3.10D) ═══ */}
-        <ReportsPerformanceTimeline coach={coach} />
+            {/* Finance Summary */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Wallet size={18} style={{ color: '#ec4899' }} /> Finance Summary
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-border/50">
+                <SummaryPill label="Total Spent" value={formatCurrency(reportData.finance.monthlySpending)} color="#ec4899" />
+                {reportData.finance.budgetCommittedPct !== undefined && selectedMonth === currentMonthStr ? (
+                  <SummaryPill
+                    label="Committed"
+                    value={profile.monthly_budget > 0 ? `${reportData.finance.budgetCommittedPct}%` : 'Unbudgeted'}
+                    color={reportData.finance.budgetCommittedPct > 80 && profile.monthly_budget > 0 ? '#ef4444' : '#10b981'}
+                  />
+                ) : (
+                  <SummaryPill label="Budget Spent" value={profile.monthly_budget > 0 ? `${reportData.finance.budgetSpentPct}%` : 'Unbudgeted'} />
+                )}
+                {reportData.finance.budgetDeficit !== undefined && reportData.finance.budgetDeficit > 0 && selectedMonth === currentMonthStr ? (
+                  <SummaryPill label="Deficit" value={formatCurrency(reportData.finance.budgetDeficit)} color="#ef4444" />
+                ) : (
+                  <SummaryPill label="Est. Saved" value={formatCurrency(reportData.finance.moneySaved)} />
+                )}
+                <SummaryPill label="Status" value={reportData.finance.budgetHealth} />
+              </div>
 
-        {/* ═══ SECTION 7: Executive Closing Summary (Phase 3.10D) ═══ */}
-        <ReportsExecutiveClosingSummary coach={coach} />
+              <div className="h-[180px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={reportData.finance.expenseTrend}>
+                    <defs>
+                      <linearGradient id="spendTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ec4899" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis dataKey="day" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <YAxis tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)' }} />
+                    <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(236,72,153,0.3)', borderRadius: 10, fontSize: 11 }} />
+                    <Area type="monotone" dataKey="amount" name="Spent" stroke="#ec4899" fill="url(#spendTrendGrad)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Daily Goals Summary */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Target size={18} style={{ color: '#06b6d4' }} /> Daily Goals Summary
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 pb-2 border-b border-border/50">
+                <SummaryPill label="Completed" value={reportData.goals.completedCount} color="#06b6d4" />
+                <SummaryPill label="Rate" value={`${reportData.goals.completionPct}%`} />
+                <SummaryPill label="Best Day" value={reportData.goals.bestDay} />
+                <SummaryPill label="Missed Days" value={reportData.goals.missedDays} />
+              </div>
+
+              <div className="h-[180px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.goals.weeklyPerformance}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                    <XAxis dataKey="week" tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.3)' }} />
+                    <YAxis tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.3)' }} />
+                    <Tooltip contentStyle={{ background: 'rgba(10,10,20,0.95)', border: '1px solid rgba(6,182,212,0.3)', borderRadius: 10, fontSize: 11 }} />
+                    <Bar dataKey="completed" name="Completed Goals" fill="#06b6d4" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ─── TAB 3: REWARDS & HISTORY (Always mounted for @media print) ─── */}
+        <div
+          role="tabpanel"
+          aria-label="Rewards & History"
+          className={`space-y-6 ${activeMonthlyTab === 'history' ? 'block animate-fadeIn' : 'hidden print:block'}`}
+        >
+          {/* Rewards & Consistency Streaks */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Rewards */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Trophy size={18} style={{ color: '#fbbf24' }} /> Rewards Summary
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>XP Earned</span>
+                  <span className="text-sm font-bold" style={{ color: '#fbbf24' }}>+{reportData.rewards.xpEarned} XP</span>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Milestone Level Ups</span>
+                  <span className="text-sm font-bold" style={{ color: '#a855f7' }}>{reportData.rewards.levelUps} Levels</span>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Achievements Earned</span>
+                  <span className="text-sm font-bold" style={{ color: '#06b6d4' }}>{reportData.rewards.achievementsCount} Achievements</span>
+                </div>
+              </div>
+
+              {reportData.rewards.badgesUnlocked.length > 0 && (
+                <div>
+                  <p className="text-xs mb-2 font-medium" style={{ color: 'var(--text-muted)' }}>Badges Unlocked</p>
+                  <div className="flex flex-wrap gap-2">
+                    {reportData.rewards.badgesUnlocked.map(b => (
+                      <div
+                        key={b.id}
+                        className="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5"
+                        style={{ background: 'var(--bg-card-hover)', border: '1px solid var(--border-color)' }}
+                        title={b.name}
+                      >
+                        <span>{b.icon}</span>
+                        <span style={{ color: 'var(--text-primary)' }}>{b.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Consistency Streak Heatmap */}
+            <div className="glass-card p-5 space-y-4 lg:col-span-2">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Flame size={18} style={{ color: '#f59e0b' }} /> Consistency & Activity Map
+              </h3>
+              <div className="flex flex-wrap items-center gap-6 pt-1 pb-2 border-b border-border/50">
+                <SummaryPill label="Longest Streak" value={`${reportData.streak.longestStreak}d`} color="#f59e0b" />
+                <SummaryPill label="Consistency %" value={`${reportData.streak.consistencyPct}%`} />
+                <SummaryPill label="Missed Days" value={reportData.streak.missedDaysCount} />
+              </div>
+
+              {/* Heatmap Grid */}
+              <div className="flex flex-wrap gap-1">
+                {reportData.streak.heatmapData.map((day, idx) => {
+                  const active = day.focus > 0;
+                  const color = active ? 'rgba(168,85,247,0.45)' : 'rgba(255,255,255,0.04)';
+                  return (
+                    <div
+                      key={idx}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all duration-300 hover:scale-105"
+                      style={{
+                        background: color,
+                        border: `1px solid ${active ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.06)'}`,
+                        color: active ? 'white' : 'var(--text-muted)'
+                      }}
+                      title={`${day.date}: ${day.focus}m focus`}
+                    >
+                      {idx + 1}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Chronological Monthly Timeline */}
+          <div className="glass-card p-5">
+            <h3 className="font-semibold mb-6 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+              <TrendingUp size={18} style={{ color: '#a855f7' }} /> Chronological Monthly Timeline
+            </h3>
+            {reportData.timeline.length > 0 ? (
+              <div className="relative border-l border-border ml-4 pl-6 space-y-6">
+                {reportData.timeline.map((event, idx) => (
+                  <div key={idx} className="relative">
+                    <div
+                      className="absolute -left-[37px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs border"
+                      style={{ background: 'var(--bg-primary)', borderColor: 'var(--border-color)' }}
+                    >
+                      {event.icon}
+                    </div>
+                    <div>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{event.date}</span>
+                      <h4 className="text-sm font-bold mt-0.5" style={{ color: 'var(--text-primary)' }}>{event.title}</h4>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{event.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-center py-6" style={{ color: 'var(--text-muted)' }}>No significant milestones recorded for this month.</p>
+            )}
+          </div>
+
+          {/* Achievements & Smart Insights */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Achievements Highlight */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Award size={18} style={{ color: '#06b6d4' }} /> Achievements Unlocked
+              </h3>
+              <div className="grid grid-cols-1 gap-3">
+                {reportData.achievements.map((ach, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-4 p-3 rounded-xl"
+                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}
+                  >
+                    <span className="text-2xl">{ach.icon}</span>
+                    <div>
+                      <h4 className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{ach.title}</h4>
+                      <h3 className="text-base font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>{ach.value}</h3>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{ach.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Smart Insights */}
+            <div className="glass-card p-5 space-y-4">
+              <h3 className="font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Zap size={18} style={{ color: '#a855f7' }} /> Smart Insights & Tips
+              </h3>
+              <div className="grid grid-cols-1 gap-3">
+                {reportData.insights.map((ins, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl space-y-2"
+                    style={{ background: `${ins.color}10`, border: `1px solid ${ins.color}20` }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{ins.icon}</span>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: ins.color }}>Key Indicator</p>
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {ins.text}
+                    </p>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      <span className="font-bold text-text-primary">Advice:</span> {ins.recommendation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ─── TAB 4: COACH & OUTLOOK (Always mounted for @media print) ─── */}
+        <div
+          role="tabpanel"
+          aria-label="Coach & Outlook"
+          className={`space-y-6 ${activeMonthlyTab === 'coach' ? 'block animate-fadeIn' : 'hidden print:block'}`}
+        >
+          {isHistoricalMonth && (
+            <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 shrink-0">
+                Live Coach Context
+              </span>
+              <span className="text-text-secondary">
+                These outlook modules reflect your current live coaching state, not historical {reportData.monthName} figures.
+              </span>
+            </div>
+          )}
+
+          {/* Behaviour Analysis */}
+          <ReportsBehaviourAnalysis coach={coach} />
+
+          {/* Performance Outlook */}
+          <ReportsPerformanceOutlook coach={coach} />
+
+          {/* Strategic Recommendations */}
+          <ReportsStrategicRecommendations coach={coach} />
+
+          {/* Risk Assessment */}
+          <ReportsRiskAssessment coach={coach} />
+
+          {/* Performance Timeline */}
+          <ReportsPerformanceTimeline coach={coach} />
+        </div>
       </div>
     );
   }
@@ -872,9 +981,9 @@ export default function Reports() {
 
 function SummaryPill({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="rounded-xl p-3 text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
-      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{label}</div>
-      <div className="text-lg font-black tracking-tight mt-1" style={{ color: color || 'var(--text-primary)', fontFamily: 'Space Grotesk' }}>
+    <div className="border-l-2 pl-2.5 py-0.5 text-left" style={{ borderColor: color || 'rgba(255,255,255,0.12)' }}>
+      <div className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--text-muted)' }}>{label}</div>
+      <div className="text-base sm:text-lg font-black tracking-tight mt-0.5" style={{ color: color || 'var(--text-primary)', fontFamily: 'Space Grotesk' }}>
         {value}
       </div>
     </div>

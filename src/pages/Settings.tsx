@@ -677,7 +677,7 @@ export default function Settings() {
                 <div className="flex items-center justify-between p-3 bg-background-card rounded-xl border border-border">
                   <div>
                     <h4 className="font-bold text-text-primary">Keyboard Hotkey Navigation</h4>
-                    <p className="text-[10px] text-text-muted">Enables logical focus focus outline highlights.</p>
+                    <p className="text-[10px] text-text-muted">Enables logical focus outline highlights.</p>
                   </div>
                   <input
                     type="checkbox"

@@ -130,37 +130,95 @@ function ConfidenceChip({ confidence }: { confidence?: string }) {
 // Main Page
 // ═══════════════════════════════════════════════════════════════
 
+type CockpitTab = 'action' | 'outlook' | 'habits' | 'milestones';
+
+const COCKPIT_TABS: { id: CockpitTab; label: string; icon: React.ElementType }[] = [
+  { id: 'action', label: 'Action Plan', icon: Zap },
+  { id: 'outlook', label: 'Scoreboard & Outlook', icon: BarChart3 },
+  { id: 'habits', label: 'Habits & Timeline', icon: Activity },
+  { id: 'milestones', label: 'Milestones', icon: Award },
+];
+
 export default function CommandCenter() {
   const coach = useCoach();
+  const [activeTab, setActiveTab] = useState<CockpitTab>('action');
+
+  const currentTab = COCKPIT_TABS.find((t) => t.id === activeTab) || COCKPIT_TABS[0];
 
   return (
     <div className="page-enter space-y-6 text-left pb-16">
 
-      {/* SECTION 1: Executive Brief */}
+      {/* SECTION 1: Executive Brief (Pinned top header) */}
       <ExecutiveBrief coach={coach} />
 
-      {/* SECTION 2: Performance Scoreboard */}
-      <PerformanceScoreboard coach={coach} />
+      {/* 4-Tab Cockpit Navigation */}
+      <div
+        className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-border bg-white/[0.02] w-fit max-w-full"
+        role="tablist"
+        aria-label="Command Center sections"
+      >
+        {COCKPIT_TABS.map((tab) => {
+          const TabIcon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35 shadow-sm'
+                  : 'text-text-muted hover:text-text-primary hover:bg-white/[0.04] border border-transparent'
+              }`}
+            >
+              <TabIcon size={14} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* SECTION 3: Today's Priorities */}
-      <TodaysPriorities coach={coach} />
+      {/* Active Tab Panel */}
+      <div role="tabpanel" aria-label={currentTab.label} className="space-y-6 animate-fadeIn">
+        {activeTab === 'action' && (
+          <>
+            {/* SECTION 3: Today's Priorities */}
+            <TodaysPriorities coach={coach} />
 
-      {/* SECTION 4: Active Risk Center */}
-      <ActiveRiskCenter coach={coach} />
+            {/* SECTION 4: Active Risk Center */}
+            <ActiveRiskCenter coach={coach} />
+          </>
+        )}
 
-      {/* SECTION 5: Future Outlook */}
-      <FutureOutlook coach={coach} />
+        {activeTab === 'outlook' && (
+          <>
+            {/* SECTION 2: Performance Scoreboard */}
+            <PerformanceScoreboard coach={coach} />
 
-      {/* SECTION 6: Behaviour Intelligence */}
-      <BehaviourIntelligence coach={coach} />
+            {/* SECTION 5: Future Outlook */}
+            <FutureOutlook coach={coach} />
+          </>
+        )}
 
-      {/* SECTION 7: Intelligence Timeline */}
-      <IntelligenceTimeline coach={coach} />
+        {activeTab === 'habits' && (
+          <>
+            {/* SECTION 6: Behaviour Intelligence */}
+            <BehaviourIntelligence coach={coach} />
 
-      {/* SECTION 8: Achievements & Milestones */}
-      <AchievementsMilestones coach={coach} />
+            {/* SECTION 7: Intelligence Timeline */}
+            <IntelligenceTimeline coach={coach} />
+          </>
+        )}
 
-      {/* SECTION 9: System Health */}
+        {activeTab === 'milestones' && (
+          /* SECTION 8: Achievements & Milestones */
+          <AchievementsMilestones coach={coach} />
+        )}
+      </div>
+
+      {/* SECTION 9: Discreet Footer Diagnostics Toggle */}
       <SystemHealth coach={coach} />
     </div>
   );
@@ -429,7 +487,7 @@ const PerformanceScoreboard: React.FC<{ coach: UseCoachReturn }> = memo(
           <div>
             <h3 className="text-base font-bold text-slate-100">Performance Scoreboard</h3>
             <p className="text-[11px] text-text-muted">
-              Six-facet health check across all performance dimensions.
+              Your health check across all six areas.
             </p>
           </div>
         </div>
@@ -496,7 +554,7 @@ const TodaysPriorities: React.FC<{ coach: UseCoachReturn }> = memo(function Toda
         <div>
           <h3 className="text-base font-bold text-slate-100">Today's Priorities</h3>
           <p className="text-[11px] text-text-muted">
-            Top ranked recommendations with full explainability.
+            Your highest-impact actions right now.
           </p>
         </div>
       </div>
@@ -662,7 +720,7 @@ const ActiveRiskCenter: React.FC<{ coach: UseCoachReturn }> = memo(function Acti
           <div>
             <h3 className="text-base font-bold text-slate-100">Active Risk Center</h3>
             <p className="text-[11px] text-text-muted">
-              All detected risks grouped by severity level.
+              Active alerts grouped by urgency.
             </p>
           </div>
         </div>
@@ -853,7 +911,7 @@ const FutureOutlook: React.FC<{ coach: UseCoachReturn }> = memo(function FutureO
           <div>
             <h3 className="text-base font-bold text-slate-100">Future Outlook</h3>
             <p className="text-[11px] text-text-muted">
-              Deterministic forecasts and projections from the Prediction Engine.
+              Projected trends based on your recent activity.
             </p>
           </div>
         </div>
@@ -992,7 +1050,7 @@ const BehaviourIntelligence: React.FC<{ coach: UseCoachReturn }> = memo(
           <div>
             <h3 className="text-base font-bold text-slate-100">Behaviour Intelligence</h3>
             <p className="text-[11px] text-text-muted">
-              Deep habit analysis across focus, spending, consistency, and procrastination.
+              Patterns across your focus, spending, and habits.
             </p>
           </div>
         </div>
@@ -1085,7 +1143,7 @@ const IntelligenceTimeline: React.FC<{ coach: UseCoachReturn }> = memo(
           <div>
             <h3 className="text-base font-bold text-slate-100">Intelligence Timeline</h3>
             <p className="text-[11px] text-text-muted">
-              Chronological log of milestones, trend shifts, and risk detections.
+              Recent milestones, shifts, and alerts.
             </p>
           </div>
         </div>
@@ -1347,55 +1405,43 @@ const SystemHealth: React.FC<{ coach: UseCoachReturn }> = memo(function SystemHe
   };
 
   return (
-    <div className="glass-card overflow-hidden" role="region" aria-label="System Health">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        aria-expanded={expanded}
-        aria-controls="system-health-details"
-        className="w-full p-5 flex items-center justify-between text-left hover:bg-white/[0.01] transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className="section-header-icon"
-            style={{ background: 'rgba(148,163,184,0.1)' }}
-          >
-            <Server size={16} className="text-text-muted" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-text-secondary">System Health</h3>
-            <p className="text-[11px] text-text-muted">
-              Developer diagnostics — coach engine, cache, infrastructure status.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
+    <footer className="pt-3 border-t border-border/50" role="region" aria-label="Diagnostics">
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          aria-controls="system-health-details"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-medium text-text-muted hover:text-text-secondary hover:bg-white/[0.03] transition-colors"
+        >
+          <Server size={12} />
+          <span>Diagnostics</span>
           <span
-            className="w-2 h-2 rounded-full"
+            className="w-1.5 h-1.5 rounded-full shrink-0"
             style={{
               backgroundColor: coachHealth.isHealthy ? '#10b981' : '#ef4444',
               boxShadow: coachHealth.isHealthy
-                ? '0 0 8px rgba(16,185,129,0.4)'
-                : '0 0 8px rgba(239,68,68,0.4)',
+                ? '0 0 6px rgba(16,185,129,0.4)'
+                : '0 0 6px rgba(239,68,68,0.4)',
             }}
           />
-          <span className="text-[10px] font-bold text-text-muted">
+          <span className="text-[10px] font-bold">
             {coachHealth.isHealthy ? 'Healthy' : 'Degraded'}
           </span>
-          {expanded ? (
-            <ChevronUp size={14} className="text-text-muted" />
-          ) : (
-            <ChevronDown size={14} className="text-text-muted" />
-          )}
-        </div>
-      </button>
+          {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        </button>
+      </div>
 
       {expanded && (
         <div
           id="system-health-details"
-          className="px-5 pb-5 border-t border-border animate-fadeIn"
+          className="mt-3 glass-card p-4 animate-fadeIn space-y-3"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-text-secondary">System Health</span>
+            <span className="text-[11px] text-text-muted">Engine, cache, and infrastructure status.</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {rows.map((row) => (
               <div
                 key={row.label}
@@ -1419,6 +1465,6 @@ const SystemHealth: React.FC<{ coach: UseCoachReturn }> = memo(function SystemHe
           </div>
         </div>
       )}
-    </div>
+    </footer>
   );
 });

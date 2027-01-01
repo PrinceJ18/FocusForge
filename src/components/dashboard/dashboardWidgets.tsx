@@ -129,100 +129,58 @@ export interface WidgetConfig {
 // ----------------------------------------------------
 
 const HeroWidget: React.FC<WidgetProps> = ({ context }) => {
-  const { greeting, displayName, levelInfo, profile, todayDate, setShowCustomize, stats, todayCompletedCount, todayTaskOccurrences, budgetRemaining, availableBudget, budgetDeficit, dailyBrief, dailyProgress } = context;
-
-  const focusMinutes = stats.todayMinutes ?? 0;
-  const streak = profile.streak ?? 0;
-  const tasksTotal = todayTaskOccurrences?.length ?? 0;
-  const tasksDone = todayCompletedCount ?? 0;
-
-  const heroStats = [
-    { icon: Timer, label: "Today's Focus", value: formatFocusTime(focusMinutes), color: '#a855f7' },
-    { icon: CheckSquare, label: "Today's Tasks", value: `${tasksDone} / ${tasksTotal}`, color: '#06b6d4' },
-    { icon: Wallet, label: budgetDeficit > 0 ? 'Budget Deficit' : 'Available Budget', value: formatCurrency(budgetDeficit > 0 ? budgetDeficit : (availableBudget ?? 0)), color: budgetDeficit > 0 ? '#ef4444' : '#10b981' },
-    { icon: Flame, label: 'Current Streak', value: `${streak} ${streak === 1 ? 'Day' : 'Days'}`, color: '#f59e0b' },
-  ];
+  const { greeting, displayName, levelInfo, profile, todayDate, setShowCustomize, dailyBrief } = context;
+  const statusSummary = dailyBrief && dailyBrief.length > 0 ? dailyBrief[0] : null;
 
   return (
-    <DashboardWidget
-      icon={Sparkles}
-      title="Dashboard"
-      badge={format(todayDate, 'EEE, MMM d')}
-      size="hero"
-      colSpan={12}
-      gradient="linear-gradient(135deg, rgba(168,85,247,0.12), rgba(236,72,153,0.06), rgba(6,182,212,0.05))"
-      iconBg="rgba(168,85,247,0.2)"
-      iconColor="#a855f7"
-      headerAction={
-        <button
-          onClick={() => setShowCustomize(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-background-card-hover border border-border hover:bg-background-card-hover text-text-primary rounded-lg text-xs font-semibold backdrop-blur-sm transition-all"
-        >
-          Customize
-        </button>
-      }
+    <div
+      className="dashboard-widget dashboard-widget--hero"
+      style={{
+        background: 'linear-gradient(135deg, rgba(168,85,247,0.12), rgba(236,72,153,0.06), rgba(6,182,212,0.05))',
+      }}
+      role="region"
+      aria-label="Dashboard Header"
     >
-      <div className="flex flex-col gap-4">
-        {/* Greeting + Profile row */}
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5">
+        {/* Greeting + Level/XP badge + 1-line status summary */}
+        <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-xl font-black relative"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-xl font-black relative"
             style={{
-              boxShadow: '0 0 24px rgba(168,85,247,0.3)',
+              boxShadow: '0 0 20px rgba(168,85,247,0.28)',
             }}
           >
             <UserAvatar profile={profile} size="lg" className="!w-full !h-full rounded-2xl" />
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold text-text-primary" style={{ fontFamily: 'Space Grotesk' }}>
-              {greeting}, {displayName}! 👋
-            </h2>
-            <p className="text-xs text-text-muted mt-0.5">
-              Level {levelInfo.level} • {levelInfo.title} — {profile.xp} XP Total
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-bold text-text-primary truncate" style={{ fontFamily: 'Space Grotesk' }}>
+                {greeting}, {displayName}! 👋
+              </h2>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 border border-purple-500/25 text-purple-300 flex-shrink-0">
+                Lvl {levelInfo.level} • {profile.xp} XP
+              </span>
+            </div>
+            <p className="text-xs text-text-muted mt-0.5 truncate">
+              {statusSummary || `${levelInfo.title} • ${format(todayDate, 'EEE, MMM d')}`}
             </p>
           </div>
         </div>
 
-        {/* Smart Daily Brief — contextual sentences */}
-        {dailyBrief && dailyBrief.length > 0 && (
-          <div className="daily-brief-sentences">
-            {dailyBrief.map((sentence, idx) => (
-              <span key={idx} className="daily-brief-chip">
-                {sentence}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Daily summary chips */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {heroStats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div
-                key={stat.label}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl"
-                style={{
-                  background: `${stat.color}08`,
-                  border: `1px solid ${stat.color}18`,
-                }}
-              >
-                <div
-                  className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ background: `${stat.color}15`, color: stat.color }}
-                >
-                  <Icon size={14} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[10px] text-text-muted uppercase tracking-wider leading-tight truncate">{stat.label}</div>
-                  <div className="text-xs font-bold text-text-primary leading-tight mt-0.5">{stat.value}</div>
-                </div>
-              </div>
-            );
-          })}
+        {/* Date badge + Customize button */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium text-text-muted border border-border bg-white/[0.02]">
+            {format(todayDate, 'EEE, MMM d')}
+          </span>
+          <button
+            onClick={() => setShowCustomize(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-background-card-hover border border-border hover:bg-background-card-hover text-text-primary rounded-lg text-xs font-semibold backdrop-blur-sm transition-all"
+          >
+            Customize
+          </button>
         </div>
       </div>
-    </DashboardWidget>
+    </div>
   );
 };
 
@@ -261,7 +219,6 @@ const DailyProgressRingWidget: React.FC<WidgetProps> = ({ context }) => {
 
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Daily Progress</h2>
       <DashboardWidget icon={Target} title="Daily Progress" badge={`${overall}%`} colSpan={12} iconBg={`${overallColor}1a`} iconColor={overallColor}>
         <div className="daily-progress-ring-layout">
           {/* SVG composite ring */}
@@ -314,7 +271,6 @@ const SnapshotWidget: React.FC<WidgetProps> = ({ context }) => {
   const focusMinutesToday = stats.todayMinutes ?? 0;
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Today's Snapshot</h2>
       <KpiCard
         icon={Timer}
         title="Focus Time"
@@ -378,43 +334,28 @@ const SnapshotWidget: React.FC<WidgetProps> = ({ context }) => {
 const QuickActionsWidget: React.FC<WidgetProps> = ({ context }) => {
   const { handleStartTimer, setShowQuickAddTask, setShowQuickAddExpense, setPage } = context;
   return (
-    <>
-      <h2 className="dashboard-section-title w-full col-span-12">Quick Actions</h2>
-      <DashboardWidget
-        icon={Zap}
-        title="Command Center"
-        colSpan={12}
-        iconBg="rgba(168,85,247,0.12)"
-        iconColor="#a855f7"
-      >
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button onClick={() => handleStartTimer(25)} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-purple-500/8 border border-purple-500/15 hover:bg-purple-500/15 hover:border-purple-500/30 transition-all group">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Play size={20} className="text-purple-400" />
-            </div>
-            <span className="text-xs font-bold text-purple-400">Start Focus</span>
-          </button>
-          <button onClick={() => setShowQuickAddTask(true)} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-cyan-500/8 border border-cyan-500/15 hover:bg-cyan-500/15 hover:border-cyan-500/30 transition-all group">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Plus size={20} className="text-cyan-400" />
-            </div>
-            <span className="text-xs font-bold text-cyan-400">Add Task</span>
-          </button>
-          <button onClick={() => setShowQuickAddExpense(true)} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-pink-500/8 border border-pink-500/15 hover:bg-pink-500/15 hover:border-pink-500/30 transition-all group">
-            <div className="w-10 h-10 rounded-xl bg-pink-500/15 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Wallet size={20} className="text-pink-400" />
-            </div>
-            <span className="text-xs font-bold text-pink-400">Add Expense</span>
-          </button>
-          <button onClick={() => setPage('finance')} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-green-500/8 border border-green-500/15 hover:bg-green-500/15 hover:border-green-500/30 transition-all group">
-            <div className="w-10 h-10 rounded-xl bg-green-500/15 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <PiggyBank size={20} className="text-green-400" />
-            </div>
-            <span className="text-xs font-bold text-green-400">Savings Goal</span>
-          </button>
-        </div>
-      </DashboardWidget>
-    </>
+    <div
+      className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+      role="region"
+      aria-label="Quick Actions"
+    >
+      <button onClick={() => handleStartTimer(25)} className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-purple-500/8 border border-purple-500/20 hover:bg-purple-500/15 hover:border-purple-500/35 transition-all group">
+        <Play size={15} className="text-purple-400 group-hover:scale-110 transition-transform" />
+        <span className="text-xs font-bold text-purple-300">Start Focus</span>
+      </button>
+      <button onClick={() => setShowQuickAddTask(true)} className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/8 border border-cyan-500/20 hover:bg-cyan-500/15 hover:border-cyan-500/35 transition-all group">
+        <Plus size={15} className="text-cyan-400 group-hover:scale-110 transition-transform" />
+        <span className="text-xs font-bold text-cyan-300">Add Task</span>
+      </button>
+      <button onClick={() => setShowQuickAddExpense(true)} className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-pink-500/8 border border-pink-500/20 hover:bg-pink-500/15 hover:border-pink-500/35 transition-all group">
+        <Wallet size={15} className="text-pink-400 group-hover:scale-110 transition-transform" />
+        <span className="text-xs font-bold text-pink-300">Add Expense</span>
+      </button>
+      <button onClick={() => setPage('finance')} className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-green-500/8 border border-green-500/20 hover:bg-green-500/15 hover:border-green-500/35 transition-all group">
+        <PiggyBank size={15} className="text-green-400 group-hover:scale-110 transition-transform" />
+        <span className="text-xs font-bold text-green-300">Savings Goal</span>
+      </button>
+    </div>
   );
 };
 
@@ -422,7 +363,6 @@ const TodaysTasksWidget: React.FC<WidgetProps> = ({ context }) => {
   const { todayTaskOccurrences, setShowQuickAddTask, setPage, handleToggleTask, setSelectedTaskDetails, taskSections } = context;
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Today's Work</h2>
       <DashboardWidget
         icon={CheckSquare}
         title="Today's Tasks"
@@ -524,7 +464,6 @@ const FocusTrendWidget: React.FC<WidgetProps> = ({ context }) => {
   const hasFocus = focusTrendData && focusTrendData.some(d => d.focus > 0);
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Analytics & Trends</h2>
       <DashboardWidget icon={BarChart3} title="Focus Trend" size="medium" colSpan={6} iconBg="rgba(168,85,247,0.12)" iconColor="#a855f7" headerAction={<button onClick={() => setPage('analytics')} className="px-3 py-1.5 bg-slate-900 border border-border hover:bg-slate-800 text-text-secondary rounded-lg text-xs font-semibold">Details</button>}>
         {!hasFocus ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-6">
@@ -575,7 +514,6 @@ const AiInsightsWidget: React.FC<WidgetProps> = ({ context }) => {
 
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Insights & Activity</h2>
       <DashboardWidget icon={Lightbulb} title="Smart Recommendations" size="medium" colSpan={6} scrollable iconBg="rgba(245,158,11,0.12)" iconColor="#f59e0b">
         <div className="space-y-2">
           {sortedRecs.length === 0 ? (
@@ -642,7 +580,7 @@ const RecentActivityWidget: React.FC<WidgetProps> = ({ context }) => {
   };
 
   return (
-    <DashboardWidget icon={Activity} title="Activity Timeline" size="medium" colSpan={6} scrollable iconBg="rgba(16,185,129,0.12)" iconColor="#10b981">
+    <DashboardWidget icon={Activity} title="Activity Timeline" size="medium" colSpan={12} scrollable iconBg="rgba(16,185,129,0.12)" iconColor="#10b981">
       <div className="activity-timeline">
         {recentEvents.length === 0 ? (
           <div className="text-center py-6 px-4 flex flex-col items-center justify-center h-full min-h-[140px]">
@@ -688,33 +626,47 @@ const RecentActivityWidget: React.FC<WidgetProps> = ({ context }) => {
 const SavingsWidget: React.FC<WidgetProps> = ({ context }) => {
   const { savingsSummary, setPage } = context;
   return (
-    <>
-      <h2 className="dashboard-section-title w-full col-span-12">Savings</h2>
-      <DashboardWidget icon={PiggyBank} title="Savings Progress" badge={savingsSummary ? `${savingsSummary.count} goal${savingsSummary.count !== 1 ? 's' : ''}` : '0'} size="auto" colSpan={12} iconBg="rgba(16,185,129,0.12)" iconColor="#10b981" headerAction={<button onClick={() => setPage('finance')} className="px-3 py-1.5 bg-slate-900 border border-border hover:bg-slate-800 text-text-secondary rounded-lg text-xs font-semibold">Manage</button>}>
-        {!savingsSummary ? (
-          <div className="text-center py-6 px-4 flex flex-col items-center justify-center h-full">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-3">
-              <PiggyBank size={24} className="text-emerald-400" />
-            </div>
-            <h3 className="text-sm font-bold text-text-primary mb-1">No savings goal</h3>
-            <p className="text-xs text-text-muted mb-4 max-w-[200px] mx-auto">Start saving for something meaningful.</p>
-            <button onClick={() => setPage('finance')} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-text-primary rounded-xl text-xs font-bold transition-colors">
-              Create Goal
-            </button>
+    <DashboardWidget icon={PiggyBank} title="Savings Progress" badge={savingsSummary ? `${savingsSummary.count} goal${savingsSummary.count !== 1 ? 's' : ''}` : '0'} size="auto" iconBg="rgba(16,185,129,0.12)" iconColor="#10b981" headerAction={<button onClick={() => setPage('finance')} className="px-3 py-1.5 bg-slate-900 border border-border hover:bg-slate-800 text-text-secondary rounded-lg text-xs font-semibold">Manage</button>}>
+      {!savingsSummary ? (
+        <div className="text-center py-5 px-4 flex flex-col items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-2.5">
+            <PiggyBank size={20} className="text-emerald-400" />
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="sm:col-span-2 p-4 rounded-xl bg-white/[0.02] border border-border">
-              <div className="flex items-center gap-2 mb-3"><div className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: savingsSummary.goal.color || '#10b981' }} /><span className="text-sm font-bold text-text-primary truncate flex-1">{savingsSummary.goal.title}</span></div>
-              <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden mb-2"><div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${savingsSummary.goal.color || '#10b981'}, #06b6d4)`, width: `${savingsSummary.pct}%`, transition: 'width 0.8s ease' }} /></div>
-              <div className="flex justify-between text-xs"><span className="text-text-muted">{formatCurrency(savingsSummary.goal.current_amount)} saved</span><span className="text-text-primary font-bold">{savingsSummary.pct}%</span></div>
+          <h3 className="text-sm font-bold text-text-primary mb-1">No savings goal</h3>
+          <p className="text-xs text-text-muted mb-3 max-w-[200px] mx-auto">Start saving for something meaningful.</p>
+          <button onClick={() => setPage('finance')} className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-text-primary rounded-xl text-xs font-bold transition-colors">
+            Create Goal
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-border">
+            <div className="flex items-center gap-2 mb-2.5">
+              <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: savingsSummary.goal.color || '#10b981' }} />
+              <span className="text-xs font-bold text-text-primary truncate flex-1">{savingsSummary.goal.title}</span>
+              <span className="text-xs text-text-primary font-bold">{savingsSummary.pct}%</span>
             </div>
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-border text-center flex flex-col justify-center"><div className="text-[10px] text-text-muted uppercase tracking-wider font-semibold mb-1">Remaining</div><div className="text-lg font-black text-amber-400" style={{ fontFamily: 'Space Grotesk' }}>{formatCurrency(savingsSummary.remaining)}</div><div className="text-[10px] text-text-muted mt-0.5">of {formatCurrency(savingsSummary.goal.target_amount)}</div></div>
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-border text-center flex flex-col justify-center"><div className="text-[10px] text-text-muted uppercase tracking-wider font-semibold mb-1">{savingsSummary.goal.deadline ? 'Deadline' : 'Total Saved'}</div><div className="text-lg font-black text-green-400" style={{ fontFamily: 'Space Grotesk' }}>{savingsSummary.goal.deadline ? format(parseISO(savingsSummary.goal.deadline), 'MMM d') : formatCurrency(savingsSummary.totalSaved)}</div><div className="text-[10px] text-text-muted mt-0.5">{savingsSummary.goal.deadline ? format(parseISO(savingsSummary.goal.deadline), 'yyyy') : `across ${savingsSummary.count} goals`}</div></div>
+            <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden mb-1.5">
+              <div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${savingsSummary.goal.color || '#10b981'}, #06b6d4)`, width: `${savingsSummary.pct}%`, transition: 'width 0.8s ease' }} />
+            </div>
+            <div className="flex justify-between text-[11px] text-text-muted">
+              <span>{formatCurrency(savingsSummary.goal.current_amount)} saved</span>
+              <span>of {formatCurrency(savingsSummary.goal.target_amount)}</span>
+            </div>
           </div>
-        )}
-      </DashboardWidget>
-    </>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="p-3 rounded-xl bg-white/[0.02] border border-border text-center">
+              <div className="text-[10px] text-text-muted uppercase tracking-wider font-semibold mb-0.5">Remaining</div>
+              <div className="text-sm font-black text-amber-400" style={{ fontFamily: 'Space Grotesk' }}>{formatCurrency(savingsSummary.remaining)}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-white/[0.02] border border-border text-center">
+              <div className="text-[10px] text-text-muted uppercase tracking-wider font-semibold mb-0.5">{savingsSummary.goal.deadline ? 'Deadline' : 'Total Saved'}</div>
+              <div className="text-sm font-black text-green-400" style={{ fontFamily: 'Space Grotesk' }}>{savingsSummary.goal.deadline ? format(parseISO(savingsSummary.goal.deadline), 'MMM d, yyyy') : formatCurrency(savingsSummary.totalSaved)}</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </DashboardWidget>
   );
 };
 
@@ -733,7 +685,6 @@ const GoalTrackerWidget: React.FC<WidgetProps> = ({ context }) => {
 
   return (
     <>
-      <h2 className="dashboard-section-title w-full col-span-12">Goals & Progress</h2>
       <DashboardWidget icon={Target} title="Goal Tracker" size="medium" colSpan={6} scrollable iconBg="rgba(168,85,247,0.12)" iconColor="#a855f7" headerAction={<button onClick={() => setPage('analytics')} className="px-3 py-1.5 bg-slate-900 border border-border hover:bg-slate-800 text-text-secondary rounded-lg text-xs font-semibold">Details</button>}>
         <div className="space-y-3">
           {goals.map((goal) => {
@@ -1053,38 +1004,33 @@ const StreakRevivalRow: React.FC = () => {
 const QuickContinueWidget: React.FC<WidgetProps> = ({ context }) => {
   const { quickContinueItems, setPage } = context;
   return (
-    <DashboardWidget icon={RotateCcw} title="Continue Where You Left Off" size="medium" colSpan={6} scrollable iconBg="rgba(6,182,212,0.12)" iconColor="#06b6d4">
-      <div className="space-y-2">
-        {quickContinueItems.length === 0 ? (
-          <div className="text-center py-6 px-4 flex flex-col items-center justify-center h-full min-h-[140px]">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center mb-3">
-              <RotateCcw size={24} className="text-cyan-400" />
-            </div>
-            <h3 className="text-sm font-bold text-text-primary mb-1">Nothing to resume</h3>
-            <p className="text-xs text-text-muted max-w-[200px] mx-auto">Start a task or focus session. Quick resume links will appear here.</p>
-          </div>
-        ) : (
-          quickContinueItems.map((item, idx) => {
+    <DashboardWidget icon={RotateCcw} title="Continue Where You Left Off" size="auto" iconBg="rgba(6,182,212,0.12)" iconColor="#06b6d4">
+      {quickContinueItems.length === 0 ? (
+        <div className="text-center py-4 px-3">
+          <p className="text-xs text-text-muted">Start a task or focus session — quick resume links will appear here.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {quickContinueItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <button
                 key={idx}
                 onClick={() => setPage(item.page)}
-                className="quick-continue-card"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.02] border border-border hover:bg-white/[0.05] transition-colors text-left min-w-0"
               >
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${item.color}12`, color: item.color }}>
-                  <Icon size={18} />
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: `${item.color}12`, color: item.color }}>
+                  <Icon size={15} />
                 </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="text-xs font-bold text-text-primary truncate">{item.label}</div>
-                  <div className="text-[10px] text-text-muted mt-0.5">{item.sublabel}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[11px] font-bold text-text-primary truncate">{item.label}</div>
+                  <div className="text-[10px] text-text-muted truncate">{item.sublabel}</div>
                 </div>
-                <ArrowRight size={14} className="text-slate-600 flex-shrink-0" />
               </button>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
     </DashboardWidget>
   );
 };

@@ -111,6 +111,9 @@ export default function Dashboard() {
   // Customization drawer state
   const [showCustomize, setShowCustomize] = useState(false);
 
+  // Zone 4 deep-dive tab state
+  const [activeDeepDiveTab, setActiveDeepDiveTab] = useState<'coach' | 'trends' | 'goals'>('coach');
+
   // Parse hidden widgets from preferences string
   const hiddenWidgets = useMemo(() => {
     const raw = preferences.dashboard_hidden_widgets || '';
@@ -310,7 +313,7 @@ export default function Dashboard() {
           title: quickExpenseName,
           amount: amt,
           category: 'other',
-          note: 'Quick logged expense from Command Center',
+          note: 'Quick logged expense from Dashboard',
           expense_date: format(new Date(), 'yyyy-MM-dd'),
           created_at: new Date().toISOString(),
         };
@@ -753,30 +756,145 @@ export default function Dashboard() {
     handleStartTimer, handleToggleTask, setSelectedTaskDetails, getScoreColor
   ]);
 
-  return (
-    <div className="page-enter pb-12 text-left">
-      <DashboardGrid>
-        {WIDGET_REGISTRY
-          .filter(config => !hiddenWidgets.has(config.id))
-          .sort((a, b) => a.defaultOrder - b.defaultOrder)
-          .map(config => {
-            const layout = { id: config.id, x: 0, y: 0, width: config.defaultSize.w, height: config.defaultSize.h, visible: true };
-            return (
-              <DashboardWidgetWrapper
-                key={config.id}
-                id={config.id}
-                title={config.title}
-                icon={config.icon}
-                size={config.defaultSize}
-                visible={true}
-              >
-                <config.component context={widgetContext} layout={layout} />
-              </DashboardWidgetWrapper>
-            );
-          })
-        }
+  const renderWidget = useCallback((widgetId: string) => {
+    if (hiddenWidgets.has(widgetId)) return null;
+    const config = WIDGET_REGISTRY.find(w => w.id === widgetId);
+    if (!config) return null;
+    const layout = { id: config.id, x: 0, y: 0, width: config.defaultSize.w, height: config.defaultSize.h, visible: true };
+    return (
+      <DashboardWidgetWrapper
+        key={config.id}
+        id={config.id}
+        title={config.title}
+        icon={config.icon}
+        size={config.defaultSize}
+        visible={true}
+      >
+        <config.component context={widgetContext} layout={layout} />
+      </DashboardWidgetWrapper>
+    );
+  }, [hiddenWidgets, widgetContext]);
 
-      </DashboardGrid>
+  const hasZone1 = !hiddenWidgets.has('hero') || !hiddenWidgets.has('quickActions');
+  const hasZone2 = !hiddenWidgets.has('snapshot');
+  const hasLeftWorkspace = !hiddenWidgets.has('todaysTasks') || !hiddenWidgets.has('quickContinue');
+  const hasRightWorkspace = !hiddenWidgets.has('upcomingBills') || !hiddenWidgets.has('savings');
+  const hasZone3 = hasLeftWorkspace || hasRightWorkspace;
+
+  const deepDiveTabs: { id: 'coach' | 'trends' | 'goals'; label: string; icon: LucideIcon; widgetIds: string[] }[] = [
+    { id: 'coach', label: 'Coach Brief', icon: Brain, widgetIds: ['aiCoach'] },
+    { id: 'trends', label: 'Trends', icon: BarChart3, widgetIds: ['focusTrend', 'expenseTrend'] },
+    { id: 'goals', label: 'Goals & Activity', icon: Target, widgetIds: ['kpiMetrics', 'goalTracker', 'aiInsights', 'recentActivity'] },
+  ];
+  const currentTabConfig = deepDiveTabs.find(t => t.id === activeDeepDiveTab) || deepDiveTabs[0];
+  const currentTabHasVisible = currentTabConfig.widgetIds.some(id => !hiddenWidgets.has(id));
+
+  return (
+    <div className="page-enter pb-12 text-left space-y-5">
+      {/* ============================================================
+          ZONE 1: COMPACT HEADER + QUICK ACTIONS
+          ============================================================ */}
+      {hasZone1 && (
+        <section aria-label="Dashboard header and quick actions" className="space-y-3">
+          {renderWidget('hero')}
+          {renderWidget('quickActions')}
+        </section>
+      )}
+
+      {/* ============================================================
+          ZONE 2: PRIMARY KPI STRIP (Single clean row)
+          ============================================================ */}
+      {hasZone2 && (
+        <section aria-label="Primary daily metrics">
+          <DashboardGrid>
+            {renderWidget('snapshot')}
+          </DashboardGrid>
+        </section>
+      )}
+
+      {/* ============================================================
+          ZONE 3: MAIN WORKSPACE (Balanced 2-column grid)
+          ============================================================ */}
+      {hasZone3 && (
+        <section aria-label="Main workspace" className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {hasLeftWorkspace && (
+            <div className={`${hasRightWorkspace ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-4 min-w-0`}>
+              {renderWidget('todaysTasks')}
+              {renderWidget('quickContinue')}
+            </div>
+          )}
+          {hasRightWorkspace && (
+            <div className={`${hasLeftWorkspace ? 'lg:col-span-5' : 'lg:col-span-12'} flex flex-col gap-4 min-w-0`}>
+              {renderWidget('upcomingBills')}
+              {renderWidget('savings')}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ============================================================
+          ZONE 4: TABBED DEEP-DIVE PANEL
+          ============================================================ */}
+      <section aria-label="Deep-dive insights" className="space-y-4">
+        <div
+          className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl border border-border bg-white/[0.02]"
+          role="tablist"
+          aria-label="Dashboard deep-dive views"
+        >
+          {deepDiveTabs.map((tab) => {
+            const TabIcon = tab.icon;
+            const isActive = activeDeepDiveTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveDeepDiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  isActive
+                    ? 'bg-purple-500/20 text-purple-200 border border-purple-500/35 shadow-sm'
+                    : 'text-text-muted hover:text-text-primary hover:bg-white/[0.04] border border-transparent'
+                }`}
+              >
+                <TabIcon size={14} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div role="tabpanel" aria-label={currentTabConfig.label}>
+          {!currentTabHasVisible ? (
+            <div className="glass-card p-6 text-center space-y-2">
+              <p className="text-xs text-text-muted">All widgets in {currentTabConfig.label} are currently hidden.</p>
+              <button
+                type="button"
+                onClick={() => setShowCustomize(true)}
+                className="px-3 py-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-semibold hover:bg-purple-500/25 transition-colors"
+              >
+                Customize Widgets
+              </button>
+            </div>
+          ) : activeDeepDiveTab === 'coach' ? (
+            <DashboardGrid>
+              {renderWidget('aiCoach')}
+            </DashboardGrid>
+          ) : activeDeepDiveTab === 'trends' ? (
+            <DashboardGrid>
+              {renderWidget('focusTrend')}
+              {renderWidget('expenseTrend')}
+            </DashboardGrid>
+          ) : (
+            <DashboardGrid>
+              {renderWidget('goalTracker')}
+              {renderWidget('aiInsights')}
+              {renderWidget('recentActivity')}
+              {renderWidget('kpiMetrics')}
+            </DashboardGrid>
+          )}
+        </div>
+      </section>
 
       {/* ============================================================
           MODALS & FORM POPUPS
@@ -804,7 +922,7 @@ export default function Dashboard() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-text-secondary mb-1">Amount ($)</label>
+            <label className="block text-xs font-semibold text-text-secondary mb-1">Amount ({preferences.currency || '₹'})</label>
             <input
               type="number"
               placeholder="0.00"

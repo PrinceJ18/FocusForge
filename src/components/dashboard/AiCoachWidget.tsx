@@ -80,6 +80,7 @@ export const AiCoachWidget: React.FC<AiCoachWidgetProps> = memo(function AiCoach
   const [isWhyExpanded, setIsWhyExpanded] = useState<boolean>(false);
   const [actedRecIds, setActedRecIds] = useState<Set<string>>(() => new Set());
   const [selectedRiskId, setSelectedRiskId] = useState<string | null>(null);
+  const [isForecastsExpanded, setIsForecastsExpanded] = useState<boolean>(false);
   const [expandedForecastKey, setExpandedForecastKey] = useState<ForecastKey | null>(null);
 
   // Filter out recommendations marked Done / Dismissed locally
@@ -526,16 +527,34 @@ export const AiCoachWidget: React.FC<AiCoachWidgetProps> = memo(function AiCoach
         </div>
 
         {/* ============================================================
-            SECTION 4: PREDICTIONS (4 INTERACTIVE CARDS)
+            SECTION 4: PREDICTIONS (COLLAPSIBLE, CLOSED BY DEFAULT)
             ============================================================ */}
         <div>
-          <div className="flex items-center justify-between gap-1.5 mb-2.5">
+          <button
+            type="button"
+            onClick={() => setIsForecastsExpanded((prev) => !prev)}
+            aria-expanded={isForecastsExpanded}
+            aria-controls="coach-forecasts-section"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-border bg-white/[0.02] hover:bg-white/[0.04] transition-colors"
+          >
             <div className="flex items-center gap-1.5">
               <TrendingUp size={14} className="text-purple-400" />
               <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
-                Deterministic Forecasts
+                Forecasts
+              </span>
+              <span className="text-[10px] text-text-muted">
+                • 4 outlooks
               </span>
             </div>
+            <div className="flex items-center gap-1 text-[10px] font-semibold text-purple-300">
+              <span>{isForecastsExpanded ? 'Hide' : 'Show'}</span>
+              {isForecastsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </div>
+          </button>
+
+          {isForecastsExpanded && (
+          <div id="coach-forecasts-section" className="mt-2.5 animate-fadeIn">
+          <div className="flex items-center justify-end mb-2">
             <span className="text-[10px] text-text-muted">Click any card to inspect reasoning</span>
           </div>
 
@@ -658,6 +677,8 @@ export const AiCoachWidget: React.FC<AiCoachWidgetProps> = memo(function AiCoach
                 <p className="text-text-secondary leading-relaxed">{forecastDetails.reasoning}</p>
               </div>
             </div>
+          )}
+          </div>
           )}
         </div>
       </div>

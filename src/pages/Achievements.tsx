@@ -855,7 +855,7 @@ export default function Achievements() {
                     <span className="text-xs font-bold text-yellow-500 uppercase">Level {e.metadata.level || 2}</span>
                     <span className="text-[9px] text-text-muted">{format(new Date(e.timestamp), 'MMM d, yyyy')}</span>
                   </div>
-                  <p className="text-xs text-text-secondary">Congratulations message logged dynamically!</p>
+                  <p className="text-xs text-text-secondary">Reached Level {e.metadata.level || 2}</p>
                   <p className="text-[10px] text-text-muted mt-1">Crossed {(e.metadata.level || 2) * 100 - 100} XP milestones.</p>
                 </div>
               ))}

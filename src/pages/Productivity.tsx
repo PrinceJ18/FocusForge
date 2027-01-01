@@ -911,7 +911,7 @@ export default function Productivity() {
             <EmptyState
               icon={Clock}
               title="No Focus Sessions Yet"
-              description="Launch a Pomodoro or stopwatch focus session above to record your deep work history."
+              description="Launch a Pomodoro focus session above to record your deep work history."
             />
           )}
         </Card>

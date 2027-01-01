@@ -337,6 +337,7 @@ function AddSplitModal({ onClose, onAdd }: {
   onClose: () => void;
   onAdd: (data: { name: string; amount: number; type: SplitType }) => void;
 }) {
+  const currencySymbol = useStore((s) => s.preferences.currency) || '₹';
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<SplitType>('owe');
@@ -376,7 +377,7 @@ function AddSplitModal({ onClose, onAdd }: {
           />
         </div>
         <div>
-          <label className="font-semibold text-text-secondary mb-1.5 block">Amount ($)</label>
+          <label className="font-semibold text-text-secondary mb-1.5 block">Amount ({currencySymbol})</label>
           <input
             type="number"
             min="1"

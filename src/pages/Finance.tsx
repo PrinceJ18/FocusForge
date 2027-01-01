@@ -1437,6 +1437,7 @@ function AddExpenseModal({ categories, onClose, onAdd }: {
   onClose: () => void;
   onAdd: (data: any) => Promise<void>;
 }) {
+  const currencySymbol = useStore((s) => s.preferences.currency) || '₹';
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('food');
@@ -1503,7 +1504,7 @@ function AddExpenseModal({ categories, onClose, onAdd }: {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="font-semibold text-text-secondary mb-1 block">Amount ($)</label>
+            <label className="font-semibold text-text-secondary mb-1 block">Amount ({currencySymbol})</label>
             <input
               type="number"
               min="1"
@@ -1567,6 +1568,7 @@ function AddEditRecurringModal({
   onSave: (data: any) => void;
   onDelete?: () => void;
 }) {
+  const currencySymbol = useStore((s) => s.preferences.currency) || '₹';
   const [name, setName] = useState(initialData?.name || '');
   const [amount, setAmount] = useState(initialData ? String(initialData.amount) : '');
   const [category, setCategory] = useState(initialData?.category || 'food');
@@ -1687,7 +1689,7 @@ function AddEditRecurringModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="font-semibold text-text-secondary mb-1 block">Amount ($)</label>
+            <label className="font-semibold text-text-secondary mb-1 block">Amount ({currencySymbol})</label>
             <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} className="input-glass w-full px-3.5 py-2.5" placeholder="0.00" />
           </div>
           <div>

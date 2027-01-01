@@ -224,7 +224,7 @@ export default function Friends() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={activeTab === 'discover' ? "Search by Username or Friend Code (e.g. AB7KQ2)..." : "Filter friends..."}
+            placeholder={activeTab === 'discover' ? "Search by Username or Friend Code (e.g. AB7KQ2X)..." : "Filter friends..."}
             className="input-glass w-full pl-10 pr-4 py-2.5"
           />
         </div>
